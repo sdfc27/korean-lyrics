@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>韓文歌詞手寫筆記本 - 歌單收藏與ㄈ智慧標註</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Fonts：韓文、繁體中文、多款質感英文字體與等寬拼音字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Lora:ital,wght@0,500;0,600;1,500&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* 動態英文字體變數（預設改為成熟俐落的現代無襯線 Inter） */
+    :root {
+      --en-font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --en-font-style: normal;
+      --en-font-weight: 600;
+      --en-letter-spacing: -0.01em;
+    }
+
+    /* 全域字體與溫暖桌布底色 */
+    body {
+      font-family: 'Inter', 'Noto Sans TC', 'Noto Sans KR', sans-serif;
+      background-color: #ece6da;
+      color: #1e293b;
+    }
+
+    /* 手寫橫線筆記本紙張質感 */
+    .notebook-paper {
+      background-color: #fcfaf5;
+      background-image:
+        linear-gradient(90deg, transparent 54px, rgba(235, 130, 130, 0.45) 54px, rgba(235, 130, 130, 0.45) 56px, transparent 56px, transparent 59px, rgba(235, 130, 130, 0.25) 59px, rgba(235, 130, 130, 0.25) 60px, transparent 60px),
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 31px,
+          #e3ddd0 31px,
+          #e3ddd0 32px
+        );
+      background-size: 100% 100%, 100% 32px;
+      box-shadow:
+        0 12px 32px -4px rgba(60, 48, 30, 0.14),
+        0 2px 6px -1px rgba(60, 48, 30, 0.08);
+    }
+
+    @media (max-width: 640px) {
+      .notebook-paper {
+        background-image:
+          linear-gradient(90deg, transparent 22px, rgba(235, 130, 130, 0.45) 22px, rgba(235, 130, 130, 0.45) 24px, transparent 24px),
+          repeating-linear-gradient(
+            to bottom,
+            transparent 0px,
+            transparent 31px,
+            #e3ddd0 31px,
+            #e3ddd0 32px
+          );
+      }
+    }
+
+    /* 英文與歌名標題質感字體（隨右上角字體選單即時切換） */
+    .font-handwriting-en {
+      font-family: var(--en-font-family);
+      font-style: var(--en-font-style);
+      font-weight: var(--en-font-weight);
+      letter-spacing: var(--en-letter-spacing);
+    }
+
+    /* 韓文詞彙字體 */
+    .font-kr {
+      font-family: 'Noto Sans KR', sans-serif;
+    }
+
+    /* 中文標註字體 */
+    .font-zh {
+      font-family: 'Noto Sans TC', sans-serif;
+    }
+
+    /* 羅馬拼音字體 */
+    .font-rom {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* 單字可點擊微調樣式 */
+    .token-box {
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+    .token-box:hover {
+      background-color: rgba(59, 130, 246, 0.08);
+      transform: translateY(-1px);
+    }
+
+    /* 列印時隱藏控制與編輯面板，僅輸出純淨筆記紙張 */
+    @media print {
+      body {
+        background-color: #ffffff !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .notebook-paper {
+        box-shadow: none !important;
+        border: none !important;
+        margin: 0 !important;
+        padding: 12px 16px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen py-4 px-3 sm:py-8 sm:px-6">
+
+  <!-- 頂部控制列 -->
+  <header class="no-print max-w-5xl mx-auto mb-4 bg-[#fcfaf5]/95 backdrop-blur border border-[#dfd7c8] rounded-2xl p-3.5 sm:px-5 sm:py-4 shadow-sm">
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+          <h1 class="text-base sm:text-lg font-bold text-slate-800 tracking-tight">韓文歌詞手寫筆記本</h1>
+        </div>
+        <p class="text-xs text-slate-500 mt-0.5">支持「韓文原詞 ＋ 單字中文 ＋ 連音拼音 ＋ 整句翻譯」自動智慧標註與歌單收藏</p>
+      </div>
+
+      <!-- 顯示開關、英文字體切換與列印按鈕 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-1.5 bg-stone-100 border border-[#d6cec0] rounded-xl px-2.5 py-1">
+          <label for="enFontSelector" class="text-[11px] font-bold text-slate-600 whitespace-nowrap">英文字體：</label>
+          <select id="enFontSelector" onchange="changeEnglishFont(this.value)"
+            class="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer">
+            <option value="modern">俐落現代 (Inter)</option>
+            <option value="editorial">文藝雜誌 (Lora 襯線)</option>
+            <option value="calligraphy">優雅鋼筆 (Cormorant 斜體)</option>
+            <option value="mono">極簡打字機 (Mono)</option>
+          </select>
+        </div>
+
+        <button id="btnToggleZh" type="button" onclick="toggleVisibility('zh')"
+          class="px-3 py-1.5 rounded-xl text-xs font-medium bg-[#2563eb] text-white shadow-xs hover:bg-blue-700 transition active:scale-95">
+          單字中文：顯示
+        </button>
+        <button id="btnToggleRom" type="button" onclick="toggleVisibility('rom')"
+          class="px-3 py-1.5 rounded-xl text-xs font-medium bg-[#d97706] text-white shadow-xs hover:bg-amber-700 transition active:scale-95">
+          連音拼音：顯示
+        </button>
+        <button id="btnToggleTrans" type="button" onclick="toggleVisibility('trans')"
+          class="px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-700 text-white shadow-xs hover:bg-emerald-800 transition active:scale-95">
+          整句翻譯：顯示
+        </button>
+        <button type="button" onclick="window.print()"
+          class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800 text-white shadow-xs hover:bg-slate-900 transition active:scale-95">
+          列印 / 存成 PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 頂部：我的韓文歌詞筆記庫（最近瀏覽前三名 ＋ 專輯 +/- 折疊樹狀清單） -->
+  <section class="no-print max-w-5xl mx-auto mb-5 bg-[#fcfaf5] border border-[#dfd7c8] rounded-2xl p-4 sm:px-5 shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-[#e5decb]">
+      <div class="flex items-center gap-2">
+        <span class="text-base">📚</span>
+        <h2 class="text-sm font-bold text-slate-800">我的韓文歌詞筆記庫</h2>
+        <span id="savedCountBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">0 首已儲存</span>
+      </div>
+      <button type="button" onclick="createNewBlankSong()"
+        class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition active:scale-95 shadow-xs">
+        ＋ 新增空白歌曲
+      </button>
+    </div>
+
+    <!-- 最近瀏覽前三名快速捷徑區 -->
+    <div id="recentSongsBlock" class="hidden mb-3.5 pb-3 border-b border-dashed border-[#e5decb]">
+      <div class="flex items-center gap-1.5 mb-2">
+        <span class="text-xs">🔥</span>
+        <span class="text-xs font-bold text-slate-600">最近瀏覽前三名（常練捷徑）</span>
+      </div>
+      <div id="recentSongsContainer" class="flex flex-wrap items-center gap-2"></div>
+    </div>
+
+    <!-- 專輯階層 +/- 折疊樹狀清單 -->
+    <div id="albumTreeContainer" class="space-y-2">
+      <span class="text-xs text-slate-400">尚未儲存任何歌曲。在下方輸入歌名、歌詞並轉換後，點擊「儲存這首歌」即可永久保存在這裡！</span>
+    </div>
+  </section>
+
+  <!-- 歌曲資訊與歌詞智慧轉換輸入區 -->
+  <section class="no-print max-w-5xl mx-auto mb-6 bg-[#fcfaf5] border border-[#dfd7c8] rounded-2xl p-4 sm:p-6 shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div class="flex items-center gap-2">
+        <h2 class="text-sm sm:text-base font-bold text-slate-800">1. 輸入歌曲資訊與歌詞</h2>
+        <span id="editingStatusBadge" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800">
+          正在編輯已儲存歌曲
+        </span>
+      </div>
+      <span class="text-xs text-slate-400">貼上純韓文或中韓對照歌詞皆可自動轉換</span>
+    </div>
+
+    <!-- 歌名、專輯、作詞、作曲四欄位（作詞與作曲可留白） -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+      <div>
+        <label for="songTitleInput" class="block text-xs font-semibold text-slate-600 mb-1">歌名 <span class="text-rose-500">*</span></label>
+        <input id="songTitleInput" type="text" placeholder="例如：Hey You" oninput="syncHeaderDisplay()"
+          class="w-full px-3.5 py-2 rounded-xl bg-white border border-[#d6cec0] text-sm text-slate-800 focus:outline-none focus:border-blue-500" />
+      </div>
+      <div>
+        <label for="albumNameInput" class="block text-xs font-semibold text-slate-600 mb-1">專輯名稱（作為第一層分類）</label>
+        <input id="albumNameInput" type="text" placeholder="例如：EAR FUN" oninput="syncHeaderDisplay()"
+          class="w-full px-3.5 py-2 rounded-xl bg-white border border-[#d6cec0] text-sm text-slate-800 focus:outline-none focus:border-blue-500" />
+      </div>
+      <div>
+        <label for="lyricistInput" class="block text-xs font-semibold text-slate-600 mb-1">作詞（選填，可留白）</label>
+        <input id="lyricistInput" type="text" placeholder="例如：한성호" oninput="syncHeaderDisplay()"
+          class="w-full px-3.5 py-2 rounded-xl bg-white border border-[#d6cec0] text-sm text-slate-800 focus:outline-none focus:border-blue-500" />
+      </div>
+      <div>
+        <label for="composerInput" class="block text-xs font-semibold text-slate-600 mb-1">作曲（選填，可留白）</label>
+        <input id="composerInput" type="text" placeholder="例如：김도훈, 이상호" oninput="syncHeaderDisplay()"
+          class="w-full px-3.5 py-2 rounded-xl bg-white border border-[#d6cec0] text-sm text-slate-800 focus:outline-none focus:border-blue-500" />
+      </div>
+    </div>
+
+    <!-- 歌詞貼上框 -->
+    <textarea id="rawLyricsInput" rows="6"
+      placeholder="請直接貼上歌詞（支援純韓文自動翻譯、韓文＋下一行中文、或同一行「韓文 中文翻譯」，純英文行會自動保留不翻譯）..."
+      class="w-full p-3.5 rounded-xl bg-white border border-[#d6cec0] text-xs sm:text-sm text-slate-700 leading-relaxed focus:outline-none focus:border-blue-500 mb-3"></textarea>
+
+    <!-- 操作按鈕列：一鍵智慧轉換 + AI 語境精準模式 + 儲存這首歌 -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+        <span>點擊筆記本上的「單字」或「整句中文翻譯」皆可直接微調。</span>
+        <button type="button" onclick="toggleApiKeyPanel()"
+          class="text-blue-700 hover:text-blue-900 underline font-semibold">
+          ⚙️ 進階：設定免費 Gemini AI 語境老師（讓單字翻譯 100% 貼合歌詞語氣）
+        </button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 self-end sm:self-auto">
+        <button id="btnConvertLyrics" type="button" onclick="parseLyricsFromInput()"
+          class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 text-white shadow hover:bg-blue-700 transition active:scale-95">
+          ✨ 一鍵智慧轉換並生成筆記
+        </button>
+        <button id="btnSaveSongTop" type="button" onclick="saveCurrentSong()"
+          class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-600 text-white shadow hover:bg-amber-700 transition active:scale-95 flex items-center gap-1.5">
+          <span>💾</span>
+          <span id="btnSaveSongLabel">儲存這首歌</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 選填：免費 Gemini API Key 語境精準解析設定抽屜 -->
+    <div id="apiKeyPanel" class="hidden mt-3 pt-3 border-t border-[#dfd7c8] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-blue-50/60 p-3 rounded-xl">
+      <div class="text-xs text-slate-700 space-y-0.5">
+        <p class="font-bold text-blue-900">為什麼有時候單字直譯會怪怪的？</p>
+        <p class="text-[11px] text-slate-600">單獨把一個韓文詞丟給普通翻譯機，常會失去前後文（例如把「方法 수」翻成「數位」）。貼入免費的 <strong>Google Gemini API Key</strong>，就能讓 AI 根據整句歌詞語氣幫你精準拆解每個單字的意思！</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <input id="geminiApiKeyInput" type="password" placeholder="貼上 AIzaSy... 金鑰（選填）"
+          class="px-3 py-1.5 rounded-xl bg-white border border-blue-200 text-xs text-slate-800 w-48 sm:w-56 focus:outline-none focus:border-blue-500" />
+        <button type="button" onclick="saveGeminiApiKey()"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700">
+          儲存金鑰
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 手寫橫線筆記本主紙張 -->
+  <main class="notebook-paper max-w-5xl mx-auto rounded-2xl border border-[#dcd4c4] pt-7 pb-12 pl-9 pr-4 sm:pt-10 sm:pb-16 sm:pl-20 sm:pr-12 relative overflow-hidden">
+
+    <!-- 筆記本標題與圖例說明 -->
+    <div class="mb-7 pb-3 border-b border-[#dcd4c4]/80 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div>
+        <div class="flex flex-wrap items-baseline gap-3">
+          <h2 id="displaySongTitle" class="font-handwriting-en text-2xl sm:text-3xl text-slate-800 tracking-wide">未命名歌曲</h2>
+          <span id="displayAlbumBadge" class="hidden text-xs sm:text-sm font-medium px-2.5 py-0.5 rounded-full bg-amber-100/90 text-amber-900 border border-amber-300/70"></span>
+        </div>
+
+        <!-- 作詞與作曲顯示列（僅在有填寫時顯示，留白自動隱藏） -->
+        <div id="displayCreditsRow" class="hidden mt-1.5 text-xs sm:text-sm text-slate-600 font-zh flex flex-wrap items-center gap-x-5 gap-y-1">
+          <span id="displayLyricistWrap" class="hidden">作詞：<strong id="displayLyricist" class="font-medium text-slate-800"></strong></span>
+          <span id="displayComposerWrap" class="hidden">作曲：<strong id="displayComposer" class="font-medium text-slate-800"></strong></span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-xs">
+          <span class="font-semibold text-slate-600">三層對照：</span>
+          <span class="font-bold text-slate-900">韓文單字</span>
+          <span class="text-slate-400">/</span>
+          <span class="font-semibold text-[#2563eb]">單字中文（點擊可編輯）</span>
+          <span class="text-slate-400">/</span>
+          <span class="font-medium text-[#d97706]">連音羅馬拼音</span>
+        </div>
+      </div>
+
+      <div class="no-print flex items-center gap-2 self-start sm:self-end">
+        <span class="font-rom text-xs text-slate-400">Date: <span id="currentDate"></span></span>
+        <button type="button" onclick="saveCurrentSong()"
+          class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white shadow-xs hover:bg-amber-700 transition active:scale-95">
+          💾 <span id="paperSaveBtnText">儲存筆記</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 歌詞動態渲染容器 -->
+    <div id="lyricsContainer" class="space-y-7"></div>
+
+  </main>
+
+  <!-- 單字與整句翻譯微調彈窗 -->
+  <div id="editModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#fcfaf5] border border-[#dfd7c8] rounded-2xl max-w-md w-full p-5 shadow-xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="editModalTitle" class="text-base font-bold text-slate-800">編輯單字標註</h3>
+        <button type="button" onclick="closeEditModal()" class="text-slate-400 hover:text-slate-700 text-lg leading-none">&times;</button>
+      </div>
+      <div class="space-y-3">
+        <div id="editPrimaryLabelWrap">
+          <label id="editPrimaryLabel" class="block text-xs font-medium text-slate-500 mb-1">韓文原詞</label>
+          <div id="editModalKr" class="font-kr text-lg font-bold text-slate-900 bg-white px-3 py-2 rounded-xl border border-[#e3ddd0]"></div>
+        </div>
+        <div>
+          <label id="editZhLabel" class="block text-xs font-medium text-slate-600 mb-1">單字中文意思</label>
+          <input id="editModalZh" type="text" class="w-full px-3 py-2 rounded-xl bg-white border border-[#d6cec0] text-sm text-[#2563eb] font-medium focus:outline-none focus:border-blue-500" />
+        </div>
+        <div id="editRomWrap">
+          <label class="block text-xs font-medium text-slate-600 mb-1">連音羅馬拼音</label>
+          <input id="editModalRom" type="text" class="w-full px-3 py-2 rounded-xl bg-white border border-[#d6cec0] text-sm font-rom text-[#d97706] focus:outline-none focus:border-amber-500" />
+        </div>
+      </div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-200/60 transition">取消</button>
+        <button type="button" onclick="saveTokenEdit()" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 transition">套用並自動存檔</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 提示訊息 Toast -->
+  <div id="toastMsg" class="no-print fixed bottom-5 right-5 z-50 hidden bg-slate-800 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 韓文基礎詞彙與高頻歌詞文法字典（避免機器單字直譯失真）
+    // =========================================================================
+    const CUSTOM_DICT_KEY = 'kr_lyrics_custom_dict_v1';
+    const EN_FONT_KEY = 'kr_lyrics_en_font_v1';
+    const GEMINI_KEY_STORAGE = 'kr_lyrics_gemini_key_v1';
+
+    const BASE_KOREAN_DICT = {
+      '나': { zh: '我' },
+      '난': { zh: '我（縮寫）' },
+      '날': { zh: '我（受詞）' },
+      '내': { zh: '我的' },
+      '내가': { zh: '我（主詞）' },
+      '내게': { zh: '對我、向我' },
+      '내겐': { zh: '對我而言' },
+      '너': { zh: '你' },
+      '넌': { zh: '你（縮寫）' },
+      '널': { zh: '你（受詞）' },
+      '너는': { zh: '你' },
+      '너만': { zh: '只有你' },
+      '너만을': { zh: '唯獨你' },
+      '너뿐이야': { zh: '只有你啊' },
+      '혼자': { zh: '獨自' },
+      '미치도록': { zh: '瘋狂地' },
+      '사랑': { zh: '愛' },
+      '사랑해': { zh: '我愛你' },
+      '사랑하고': { zh: '愛著並' },
+      '사랑한': { zh: '深愛過的' },
+      '사랑하는': { zh: '深愛著的' },
+      '사랑하니까': { zh: '因為愛你' },
+      '그게': { zh: '那件事' },
+      '잘못': { zh: '錯誤' },
+      '이라면': { zh: '如果是的話' },
+      '아니야': { zh: '不是的' },
+      '이건': { zh: '這個' },
+      '정말': { zh: '真的' },
+      '매일': { zh: '每天' },
+      '걸어봐': { zh: '走走看' },
+      '둘이': { zh: '兩人' },
+      '걷던': { zh: '曾走過的' },
+      '거리를': { zh: '街道' },
+      '하루': { zh: '一天' },
+      '또': { zh: '又、再次' },
+      '웃을거라고': { zh: '會再笑的' },
+      '위로해보지만': { zh: '雖然試著安慰' },
+      '죽을만큼': { zh: '像要死掉般' },
+      '제발': { zh: '拜託' },
+      '돌아와줘': { zh: '回來吧' },
+      '아니까': { zh: '因為知道' },
+      '다시': { zh: '再次' },
+      '한번만': { zh: '就一次' },
+      '떠나지마': { zh: '不要離開' },
+      '바보처럼': { zh: '像傻瓜一樣' },
+      '넋나간': { zh: '失魂落魄的' },
+      '지겨웠나봐': { zh: '大概厭煩了吧' },
+      '가라고': { zh: '叫我走' },
+      '이별을': { zh: '離別' },
+      '말하고': { zh: '說著' },
+      '오늘도': { zh: '今天也' },
+      '불러': { zh: '唱著' },
+      '불러봐': { zh: '唱唱看' },
+      '함께': { zh: '一起' },
+      '듣던': { zh: '曾聽過的' },
+      '노래를': { zh: '歌曲' },
+      '밤이': { zh: '夜晚' },
+      '새면': { zh: '熬過的話' },
+      '다': { zh: '全部' },
+      '잊을거라고': { zh: '會忘記的' },
+      '매번': { zh: '每次' },
+      '다짐해도': { zh: '即使下定決心' },
+      '아프다잖아': { zh: '不是說會痛嗎' },
+      '안된다잖아': { zh: '不是說不行嗎' },
+      '내사랑이': { zh: '我的愛' },
+      '원해': { zh: '想要' },
+      '내가슴이': { zh: '我的心' },
+      '행복했던': { zh: '曾幸福的' },
+      '날로': { zh: '向那日子' },
+      '그리운': { zh: '想念的' },
+      '되돌아갈래': { zh: '想要回去' },
+      '지겨운가요': { zh: '覺得厭煩了嗎' },
+      '힘든가요': { zh: '覺得累了嗎' },
+      '숨이': { zh: '呼吸' },
+      '턱까지': { zh: '到下巴（上氣不接下氣）' },
+      '찼나요': { zh: '喘滿了嗎' },
+      '할': { zh: '做的（能力）' },
+      '수': { zh: '辦法／可能' },
+      '없죠': { zh: '沒有啊' },
+      '어차피': { zh: '反正、畢竟' },
+      '시작해': { zh: '開始' },
+      '버린': { zh: '（已經）了的' },
+      '것을': { zh: '這件事' },
+      '쏟아지는': { zh: '傾瀉而下的' },
+      '햇살': { zh: '陽光' },
+      '속에': { zh: '在…之中' },
+      '속에서': { zh: '在…裡面' },
+      '눈물이': { zh: '眼淚' },
+      '마음이': { zh: '心意' },
+      '시간이': { zh: '時間' },
+      '기억이': { zh: '記憶' },
+      '바람이': { zh: '微風' },
+      '하늘이': { zh: '天空' },
+      '세상이': { zh: '世界' },
+      '모두': { zh: '全部' },
+      '항상': { zh: '總是' },
+      '언제나': { zh: '無論何時' },
+      '영원히': { zh: '永遠地' },
+      '지금': { zh: '現在' },
+      '여기': { zh: '這裡' },
+      '우리': { zh: '我們' },
+      '우리가': { zh: '我們' },
+      '우리를': { zh: '我們' },
+      '함께한': { zh: '一起度過的' },
+      '보고': { zh: '看著／想念' },
+      '싶어': { zh: '想要' },
+      '싶은데': { zh: '雖然想要' },
+      '몰라': { zh: '不知道' },
+      '알아': { zh: '知道' },
+      '있어': { zh: '在、有' },
+      '없어': { zh: '不在、沒有' },
+      '돼': { zh: '可以、變成' },
+      '안돼': { zh: '不行' },
+      '가지마': { zh: '不要走' },
+      '울지마': { zh: '不要哭' },
+      '미안해': { zh: '對不起' },
+      '고마워': { zh: '謝謝你' },
+      '괜찮아': { zh: '沒關係' }
+    };
+
+    let KOREAN_DICT = { ...BASE_KOREAN_DICT };
+    let SORTED_DICT_KEYS = Object.keys(KOREAN_DICT).sort((a, b) => b.length - a.length);
+
+    function rebuildSortedKeys() {
+      SORTED_DICT_KEYS = Object.keys(KOREAN_DICT).sort((a, b) => b.length - a.length);
+    }
+
+    function loadCustomDict() {
+      try {
+        const raw = localStorage.getItem(CUSTOM_DICT_KEY);
+        if (raw) {
+          const custom = JSON.parse(raw);
+          KOREAN_DICT = { ...BASE_KOREAN_DICT, ...custom };
+          rebuildSortedKeys();
+        }
+      } catch (e) {}
+    }
+
+    function saveCustomDictEntry(kr, zh, rom) {
+      if (!kr || !zh || zh === '（點擊標註）') return;
+      KOREAN_DICT[kr] = { zh, rom };
+      rebuildSortedKeys();
+      try {
+        const raw = localStorage.getItem(CUSTOM_DICT_KEY);
+        const custom = raw ? JSON.parse(raw) : {};
+        custom[kr] = { zh, rom };
+        localStorage.setItem(CUSTOM_DICT_KEY, JSON.stringify(custom));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 2. 韓文音韻連音與羅馬拼音引擎
+    // =========================================================================
+    const INITIALS = ['g', 'kk', 'n', 'd', 'tt', 'r', 'm', 'b', 'pp', 's', 'ss', '', 'j', 'jj', 'ch', 'k', 't', 'p', 'h'];
+    const MEDIALS = ['a', 'ae', 'ya', 'yae', 'eo', 'e', 'yeo', 'ye', 'o', 'wa', 'wae', 'oe', 'yo', 'u', 'wo', 'we', 'wi', 'yu', 'eu', 'ui', 'i'];
+    const FINALS = ['', 'k', 'k', 'k', 'n', 'n', 'n', 't', 'l', 'k', 'm', 'l', 'l', 'l', 'p', 'l', 'm', 'p', 'p', 't', 't', 'ng', 't', 't', 'k', 't', 'p', 't'];
+    const LIAISON_FINAL_TO_INITIAL = {
+      1: 0, 2: 1, 4: 2, 7: 3, 8: 5, 16: 6, 17: 7, 19: 9, 20: 10, 22: 12, 23: 14, 24: 15, 25: 16, 26: 17
+    };
+
+    function decomposeHangul(char) {
+      const code = char.charCodeAt(0) - 0xAC00;
+      if (code < 0 || code > 11171) return null;
+      const finalIdx = code % 28;
+      const medialIdx = Math.floor((code - finalIdx) / 28) % 21;
+      const initialIdx = Math.floor(((code - finalIdx) / 28 - medialIdx) / 21);
+      return { initialIdx, medialIdx, finalIdx };
+    }
+
+    function romanizeKoreanWord(word) {
+      if (!word) return '';
+      if (KOREAN_DICT[word] && KOREAN_DICT[word].rom) {
+        return KOREAN_DICT[word].rom;
+      }
+
+      const chars = Array.from(word);
+      const syllables = chars.map(ch => decomposeHangul(ch));
+      const resultParts = [];
+
+      for (let i = 0; i < syllables.length; i++) {
+        const curr = syllables[i];
+        if (!curr) {
+          resultParts.push(chars[i]);
+          continue;
+        }
+
+        let initIdx = curr.initialIdx;
+        let medIdx = curr.medialIdx;
+        let finIdx = curr.finalIdx;
+
+        // 處理前一個音節有尾音且當前音節初聲為 ㅇ(11) 時的連音現象
+        if (i > 0 && syllables[i - 1] && initIdx === 11) {
+          const prevFin = syllables[i - 1].finalIdx;
+          if (LIAISON_FINAL_TO_INITIAL[prevFin] !== undefined) {
+            initIdx = LIAISON_FINAL_TO_INITIAL[prevFin];
+          }
+        }
+
+        // 若當前音節尾音已經連音到下一個音節，則當前尾音不重複發音
+        if (i + 1 < syllables.length && syllables[i + 1] && syllables[i + 1].initialIdx === 11) {
+          if (LIAISON_FINAL_TO_INITIAL[finIdx] !== undefined) {
+            finIdx = 0;
+          }
+        }
+
+        // 硬音化規則（如 걷던 -> geot-deon）
+        if (i > 0 && syllables[i - 1]) {
+          const prevFin = syllables[i - 1].finalIdx;
+          if ([1, 7, 17, 19, 20].includes(prevFin)) {
+            if (initIdx === 0) initIdx = 1;
+            else if (initIdx === 3) initIdx = 4;
+            else if (initIdx === 7) initIdx = 8;
+            else if (initIdx === 9) initIdx = 10;
+            else if (initIdx === 12) initIdx = 13;
+          }
+        }
+
+        let initStr = INITIALS[initIdx];
+        if (initIdx === 5 && i === 0) initStr = 'r';
+        const medStr = MEDIALS[medIdx];
+        const finStr = FINALS[finIdx];
+
+        resultParts.push(initStr + medStr + finStr);
+      }
+
+      return resultParts.join('-');
+    }
+
+    // =========================================================================
+    // 3. 智慧斷詞、單字與整句自動翻譯補齊引擎（支援 Gemini AI 語境精準解析）
+    // =========================================================================
+    const HAS_HANGUL = /[\uAC00-\uD7A3]/;
+    const HAS_CJK = /[\u4E00-\u9FFF]/;
+    const TRANSLATION_CACHE = {};
+
+    function toggleApiKeyPanel() {
+      const panel = document.getElementById('apiKeyPanel');
+      panel.classList.toggle('hidden');
+      const savedKey = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
+      document.getElementById('geminiApiKeyInput').value = savedKey;
+    }
+
+    function saveGeminiApiKey() {
+      const key = document.getElementById('geminiApiKeyInput').value.trim();
+      if (key) {
+        localStorage.setItem(GEMINI_KEY_STORAGE, key);
+        showToast('已儲存 Gemini API Key！下次轉換將自動啟用 AI 語境逐詞精準解析');
+      } else {
+        localStorage.removeItem(GEMINI_KEY_STORAGE);
+        showToast('已清除 API Key，恢復為內建智慧字典模式');
+      }
+      document.getElementById('apiKeyPanel').classList.add('hidden');
+    }
+
+    // 若使用者有設定 Gemini API Key，直接呼叫 Gemini 進行整首歌詞的「上下文語境逐詞精準拆解」
+    async function analyzeLyricsWithGemini(rawText, apiKey) {
+      const prompt = `你是一位專業且貼近歌詞意境的韓文老師。請解析以下歌詞（可能包含純韓文、韓文加中文翻譯、或純英文）。
+規則：
+1. 若某行包含韓文與中文翻譯並排（例如「쏟아지는 햇살 속에 在傾瀉而下的陽光中」），請將韓文與中文拆開，中文作為該句的 translation。
+2. 若某行只有韓文沒有中文翻譯，請翻出自然優美的繁體中文整句歌詞作為 translation。
+3. 針對每句韓文，請依照自然詞組切分 tokens（並根據整句前後文給出最貼切、口語自然的繁體中文單字意思 zh，絕對不要出現生硬的機器直譯）。
+4. 若整行只有英文（無韓文），請標記 type 為 "english_line"，原樣保留 text 不翻譯。
+請嚴格只回傳 JSON 陣列（不要加 markdown 標記），格式如下：
+[
+  {
+    "type": "korean_line",
+    "rawKr": "原始韓文句",
+    "translation": "自然流暢的繁體中文整句翻譯",
+    "tokens": [
+      { "kr": "韓文單字", "zh": "貼合語境的繁中意思", "isEn": false }
+    ]
+  },
+  {
+    "type": "english_line",
+    "text": "純英文行"
+  }
+]
+
+歌詞內容：
+${rawText}`;
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.2,
+            responseMimeType: 'application/json'
+          }
+        })
+      });
+
+      if (!resp.ok) {
+        throw new Error('Gemini API 請求失敗');
+      }
+
+      const data = await resp.json();
+      const textOut = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+      const parsed = JSON.parse(textOut);
+
+      return parsed.map(item => {
+        if (item.type === 'korean_line' && Array.isArray(item.tokens)) {
+          const enrichedTokens = item.tokens.map(tok => {
+            const isEn = !!tok.isEn || !HAS_HANGUL.test(tok.kr || '');
+            const rom = isEn ? '' : romanizeKoreanWord(tok.kr);
+            if (!isEn && tok.kr && tok.zh) {
+              saveCustomDictEntry(tok.kr, tok.zh, rom);
+            }
+            return {
+              kr: tok.kr || '',
+              zh: isEn ? '' : (tok.zh || '（點擊標註）'),
+              rom,
+              isEn
+            };
+          });
+          return {
+            type: 'korean_line',
+            rawKr: item.rawKr || enrichedTokens.map(t => t.kr).join(' '),
+            tokens: enrichedTokens,
+            translation: item.translation || '',
+            isAutoTranslated: false
+          };
+        }
+        return item;
+      });
+    }
+
+    // 呼叫免費線上翻譯介面將韓文（單字或整句）翻成繁體中文
+    async function fetchKoreanToZhTW(koreanText) {
+      const cleaned = koreanText.trim();
+      if (!cleaned) return '';
+      if (TRANSLATION_CACHE[cleaned]) return TRANSLATION_CACHE[cleaned];
+
+      try {
+        const gUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=ko&tl=zh-TW&dt=t&q=${encodeURIComponent(cleaned)}`;
+        const resp = await fetch(gUrl);
+        if (resp.ok) {
+          const data = await resp.json();
+          if (Array.isArray(data) && Array.isArray(data[0])) {
+            const translated = data[0].map(seg => seg[0] || '').join('').trim();
+            if (translated) {
+              TRANSLATION_CACHE[cleaned] = translated;
+              return translated;
+            }
+          }
+        }
+      } catch (e) {}
+
+      try {
+        const mmUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(cleaned)}&langpair=ko|zh-TW`;
+        const resp2 = await fetch(mmUrl);
+        if (resp2.ok) {
+          const data2 = await resp2.json();
+          const translated2 = data2?.responseData?.translatedText?.trim();
+          if (translated2 && !translated2.toUpperCase().includes('MYMEMORY WARNING')) {
+            TRANSLATION_CACHE[cleaned] = translated2;
+            return translated2;
+          }
+        }
+      } catch (e) {}
+
+      return '';
+    }
+
+    async function autoTranslateKoreanSentence(rawKr, tokens) {
+      const onlineResult = await fetchKoreanToZhTW(rawKr);
+      if (onlineResult) return onlineResult;
+
+      const fallbackWords = tokens
+        .filter(t => !t.isEn && t.zh && t.zh !== '（點擊標註）')
+        .map(t => t.zh);
+      return fallbackWords.length > 0 ? fallbackWords.join(' ') : '（點擊此處輸入整句中文翻譯）';
+    }
+
+    async function batchAutoTranslateUnknownTokens(parsedItems) {
+      const unknownWordsSet = new Set();
+      parsedItems.forEach(item => {
+        if (item.type === 'korean_line') {
+          item.tokens.forEach(tok => {
+            if (!tok.isEn && tok.zh === '（點擊標註）' && HAS_HANGUL.test(tok.kr)) {
+              unknownWordsSet.add(tok.kr);
+            }
+          });
+        }
+      });
+
+      const unknownWords = Array.from(unknownWordsSet);
+      if (unknownWords.length === 0) return;
+
+      const batchSize = 6;
+      for (let i = 0; i < unknownWords.length; i += batchSize) {
+        const batch = unknownWords.slice(i, i + batchSize);
+        await Promise.all(batch.map(async word => {
+          let zh = await fetchKoreanToZhTW(word);
+          if (zh) {
+            zh = zh.replace(/[。！？?!.]+$/g, '').trim();
+            const rom = romanizeKoreanWord(word);
+            saveCustomDictEntry(word, zh, rom);
+          }
+        }));
+      }
+
+      parsedItems.forEach(item => {
+        if (item.type === 'korean_line') {
+          item.tokens.forEach(tok => {
+            if (!tok.isEn && tok.zh === '（點擊標註）' && KOREAN_DICT[tok.kr]) {
+              tok.zh = KOREAN_DICT[tok.kr].zh;
+            }
+          });
+        }
+      });
+    }
+
+    // 自動將同一行中「韓文 + 中文翻譯」分離（例如：쏟아지는 햇살 속에 在傾瀉而下的陽光中）
+    function splitInlineKoreanAndChinese(line) {
+      const match = line.match(/^(.*[\uAC00-\uD7A3][.!?~"'()]*)\s+([\u4E00-\u9FFF].*)$/);
+      if (match) {
+        return {
+          krPart: match[1].trim(),
+          inlineZhPart: match[2].trim()
+        };
+      }
+      return {
+        krPart: line,
+        inlineZhPart: ''
+      };
+    }
+
+    function segmentKoreanChunk(chunk) {
+      if (KOREAN_DICT[chunk]) {
+        return [{
+          kr: chunk,
+          zh: KOREAN_DICT[chunk].zh,
+          rom: romanizeKoreanWord(chunk),
+          isEn: false
+        }];
+      }
+
+      const tokens = [];
+      let pos = 0;
+      let unknownBuffer = '';
+
+      while (pos < chunk.length) {
+        let matchedKey = null;
+        for (const key of SORTED_DICT_KEYS) {
+          if (key.length < 2) continue;
+          if (chunk.startsWith(key, pos)) {
+            matchedKey = key;
+            break;
+          }
+        }
+
+        if (!matchedKey && pos === 0) {
+          const singleChar = chunk[0];
+          if (KOREAN_DICT[singleChar] && chunk.length > 1) {
+            matchedKey = singleChar;
+          }
+        }
+
+        if (matchedKey) {
+          if (unknownBuffer) {
+            tokens.push({
+              kr: unknownBuffer,
+              zh: KOREAN_DICT[unknownBuffer]?.zh || '（點擊標註）',
+              rom: romanizeKoreanWord(unknownBuffer),
+              isEn: false
+            });
+            unknownBuffer = '';
+          }
+          tokens.push({
+            kr: matchedKey,
+            zh: KOREAN_DICT[matchedKey].zh,
+            rom: romanizeKoreanWord(matchedKey),
+            isEn: false
+          });
+          pos += matchedKey.length;
+        } else {
+          unknownBuffer += chunk[pos];
+          pos += 1;
+        }
+      }
+
+      if (unknownBuffer) {
+        tokens.push({
+          kr: unknownBuffer,
+          zh: KOREAN_DICT[unknownBuffer]?.zh || '（點擊標註）',
+          rom: romanizeKoreanWord(unknownBuffer),
+          isEn: false
+        });
+      }
+
+      return tokens;
+    }
+
+    async function parseFullLyricsText(rawText) {
+      const geminiKey = localStorage.getItem(GEMINI_KEY_STORAGE);
+      if (geminiKey) {
+        try {
+          return await analyzeLyricsWithGemini(rawText, geminiKey);
+        } catch (e) {
+          showToast('Gemini AI 連線異常，已自動切換為內建智慧字典模式');
+        }
+      }
+
+      const lines = rawText
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(line => line.length > 0);
+
+      const parsedItems = [];
+
+      for (let idx = 0; idx < lines.length; idx++) {
+        const line = lines[idx];
+
+        if (HAS_HANGUL.test(line)) {
+          if (line.includes('作詞') || line.includes('作曲')) {
+            parsedItems.push({ type: 'meta', text: line });
+            continue;
+          }
+
+          const { krPart, inlineZhPart } = splitInlineKoreanAndChinese(line);
+
+          const rawChunks = krPart.split(/\s+/);
+          let allTokens = [];
+          rawChunks.forEach(chunk => {
+            if (HAS_HANGUL.test(chunk)) {
+              allTokens = allTokens.concat(segmentKoreanChunk(chunk));
+            } else if (!HAS_CJK.test(chunk)) {
+              allTokens.push({ kr: chunk, zh: '', rom: '', isEn: true });
+            }
+          });
+
+          let translation = inlineZhPart;
+          let isAutoTranslated = false;
+
+          if (!translation && idx + 1 < lines.length) {
+            const nextLine = lines[idx + 1];
+            if (!HAS_HANGUL.test(nextLine) && HAS_CJK.test(nextLine) && !nextLine.includes('作詞') && !nextLine.includes('作曲')) {
+              translation = nextLine;
+              idx++;
+            }
+          }
+
+          parsedItems.push({
+            type: 'korean_line',
+            rawKr: krPart,
+            tokens: allTokens,
+            translation,
+            isAutoTranslated
+          });
+        } else if (HAS_CJK.test(line)) {
+          parsedItems.push({ type: 'meta', text: line });
+        } else {
+          parsedItems.push({ type: 'english_line', text: line });
+        }
+      }
+
+      await batchAutoTranslateUnknownTokens(parsedItems);
+
+      for (const item of parsedItems) {
+        if (item.type === 'korean_line' && !item.translation) {
+          item.translation = await autoTranslateKoreanSentence(item.rawKr, item.tokens);
+          item.isAutoTranslated = true;
+        }
+      }
+
+      return parsedItems;
+    }
+
+    // =========================================================================
+    // 4. 英文字體切換、歌曲收藏庫、最近瀏覽前三名 & 專輯 +/- 折疊樹狀清單
+    // =========================================================================
+    const EN_FONT_PRESETS = {
+      modern: {
+        family: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+        style: 'normal',
+        weight: '700',
+        spacing: '-0.01em'
+      },
+      editorial: {
+        family: "'Lora', Georgia, serif",
+        style: 'normal',
+        weight: '600',
+        spacing: '0.01em'
+      },
+      calligraphy: {
+        family: "'Cormorant Garamond', Georgia, serif",
+        style: 'italic',
+        weight: '600',
+        spacing: '0.02em'
+      },
+      mono: {
+        family: "'JetBrains Mono', monospace",
+        style: 'normal',
+        weight: '500',
+        spacing: '-0.02em'
+      }
+    };
+
+    function changeEnglishFont(presetKey) {
+      const preset = EN_FONT_PRESETS[presetKey] || EN_FONT_PRESETS.modern;
+      const root = document.documentElement;
+      root.style.setProperty('--en-font-family', preset.family);
+      root.style.setProperty('--en-font-style', preset.style);
+      root.style.setProperty('--en-font-weight', preset.weight);
+      root.style.setProperty('--en-letter-spacing', preset.spacing);
+      try {
+        localStorage.setItem(EN_FONT_KEY, presetKey);
+      } catch (e) {}
+    }
+
+    function loadSavedEnglishFont() {
+      const savedPreset = localStorage.getItem(EN_FONT_KEY) || 'modern';
+      const selector = document.getElementById('enFontSelector');
+      if (selector) selector.value = savedPreset;
+      changeEnglishFont(savedPreset);
+    }
+
+    const STORAGE_KEY = 'kr_lyrics_notebook_songs_v1';
+    const RECENT_KEY = 'kr_lyrics_recent_ids_v1';
+    const UNCATEGORIZED_ALBUM = '單曲 / 未分類專輯';
+
+    let savedSongs = [];
+    let recentSongIds = [];
+    let expandedAlbums = new Set();
+    let currentSongId = null;
+    let lyricsData = [];
+
+    const visibilityState = {
+      zh: true,
+      rom: true,
+      trans: true
+    };
+
+    function loadSavedSongsFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        savedSongs = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(savedSongs)) savedSongs = [];
+      } catch (e) {
+        savedSongs = [];
+      }
+
+      try {
+        const rawRecent = localStorage.getItem(RECENT_KEY);
+        recentSongIds = rawRecent ? JSON.parse(rawRecent) : [];
+        if (!Array.isArray(recentSongIds)) recentSongIds = [];
+      } catch (e) {
+        recentSongIds = [];
+      }
+
+      const validIds = new Set(savedSongs.map(s => s.id));
+      recentSongIds = recentSongIds.filter(id => validIds.has(id)).slice(0, 3);
+
+      renderSavedSongsLibrary();
+    }
+
+    function persistSavedSongs() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(savedSongs));
+        localStorage.setItem(RECENT_KEY, JSON.stringify(recentSongIds));
+      } catch (e) {
+        showToast('儲存空間已滿，無法寫入本機瀏覽器');
+      }
+      renderSavedSongsLibrary();
+    }
+
+    function recordRecentView(songId) {
+      if (!songId) return;
+      recentSongIds = [songId, ...recentSongIds.filter(id => id !== songId)].slice(0, 3);
+      try {
+        localStorage.setItem(RECENT_KEY, JSON.stringify(recentSongIds));
+      } catch (e) {}
+    }
+
+    function toggleAlbumExpand(albumName) {
+      if (expandedAlbums.has(albumName)) {
+        expandedAlbums.delete(albumName);
+      } else {
+        expandedAlbums.add(albumName);
+      }
+      renderSavedSongsLibrary();
+    }
+
+    function renderSavedSongsLibrary() {
+      const badge = document.getElementById('savedCountBadge');
+      const recentBlock = document.getElementById('recentSongsBlock');
+      const recentContainer = document.getElementById('recentSongsContainer');
+      const albumContainer = document.getElementById('albumTreeContainer');
+
+      badge.textContent = `${savedSongs.length} 首已儲存`;
+
+      if (savedSongs.length === 0) {
+        recentBlock.classList.add('hidden');
+        albumContainer.innerHTML = '<span class="text-xs text-slate-400">尚未儲存任何歌曲。在下方輸入歌名、歌詞並轉換後，點擊「儲存這首歌」即可永久保存在這裡！</span>';
+        return;
+      }
+
+      // 1. 渲染「最近瀏覽前三名」快速捷徑區
+      const recentSongs = recentSongIds
+        .map(id => savedSongs.find(s => s.id === id))
+        .filter(Boolean)
+        .slice(0, 3);
+
+      if (recentSongs.length > 0) {
+        recentBlock.classList.remove('hidden');
+        recentContainer.innerHTML = '';
+        recentSongs.forEach((song, idx) => {
+          const isActive = song.id === currentSongId;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.onclick = () => loadSongIntoNotebook(song.id);
+          btn.className = `inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium border transition ${
+            isActive
+              ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+              : 'bg-rose-50/80 text-slate-800 border-rose-200 hover:border-rose-400 hover:bg-rose-100/70'
+          }`;
+
+          const rankBadge = document.createElement('span');
+          rankBadge.className = `text-[10px] font-bold px-1.5 py-0.2 rounded-md ${
+            isActive ? 'bg-white/25 text-white' : 'bg-rose-200/80 text-rose-900'
+          }`;
+          rankBadge.textContent = `#${idx + 1}`;
+          btn.appendChild(rankBadge);
+
+          const titleSpan = document.createElement('span');
+          titleSpan.className = 'font-bold';
+          titleSpan.textContent = song.title || '未命名歌曲';
+          btn.appendChild(titleSpan);
+
+          if (song.album) {
+            const albumSpan = document.createElement('span');
+            albumSpan.className = `text-[10px] px-1.5 py-0.5 rounded-md ${
+              isActive ? 'bg-white/20 text-white' : 'bg-white text-slate-500 border border-rose-100'
+            }`;
+            albumSpan.textContent = song.album;
+            btn.appendChild(albumSpan);
+          }
+
+          recentContainer.appendChild(btn);
+        });
+      } else {
+        recentBlock.classList.add('hidden');
+      }
+
+      // 2. 渲染「專輯階層 +/- 折疊樹狀清單」
+      const albumGroups = new Map();
+      savedSongs.forEach(song => {
+        const albumKey = (song.album || '').trim() || UNCATEGORIZED_ALBUM;
+        if (!albumGroups.has(albumKey)) {
+          albumGroups.set(albumKey, []);
+        }
+        albumGroups.get(albumKey).push(song);
+      });
+
+      albumContainer.innerHTML = '';
+
+      albumGroups.forEach((songsInAlbum, albumName) => {
+        const isExpanded = expandedAlbums.has(albumName);
+        const hasActiveSong = songsInAlbum.some(s => s.id === currentSongId);
+
+        const groupCard = document.createElement('div');
+        groupCard.className = `rounded-xl border transition ${
+          hasActiveSong ? 'border-amber-300 bg-amber-50/40' : 'border-[#e3ddd0] bg-white'
+        }`;
+
+        const headerRow = document.createElement('div');
+        headerRow.className = 'flex items-center justify-between px-3 py-2 cursor-pointer select-none hover:bg-stone-50 rounded-xl';
+        headerRow.onclick = () => toggleAlbumExpand(albumName);
+
+        const leftInfo = document.createElement('div');
+        leftInfo.className = 'flex items-center gap-2.5';
+
+        const toggleIcon = document.createElement('span');
+        toggleIcon.className = `inline-flex items-center justify-center w-5 h-5 rounded-md text-xs font-bold border transition ${
+          isExpanded
+            ? 'bg-amber-600 text-white border-amber-600'
+            : 'bg-stone-100 text-slate-700 border-stone-300'
+        }`;
+        toggleIcon.textContent = isExpanded ? '−' : '+';
+        leftInfo.appendChild(toggleIcon);
+
+        const albumLabel = document.createElement('span');
+        albumLabel.className = 'text-xs sm:text-sm font-bold text-slate-800';
+        albumLabel.textContent = `💿 ${albumName}`;
+        leftInfo.appendChild(albumLabel);
+
+        const countTag = document.createElement('span');
+        countTag.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-stone-100 text-slate-500';
+        countTag.textContent = `${songsInAlbum.length} 首`;
+        leftInfo.appendChild(countTag);
+
+        headerRow.appendChild(leftInfo);
+
+        const hintSpan = document.createElement('span');
+        hintSpan.className = 'text-[11px] text-slate-400';
+        hintSpan.textContent = isExpanded ? '點擊收合' : '點擊展開曲目';
+        headerRow.appendChild(hintSpan);
+
+        groupCard.appendChild(headerRow);
+
+        if (isExpanded) {
+          const songListWrap = document.createElement('div');
+          songListWrap.className = 'px-3 pb-2.5 pt-1 pl-9 flex flex-wrap items-center gap-2 border-t border-dashed border-[#ece5d5]';
+
+          songsInAlbum.forEach(song => {
+            const isActive = song.id === currentSongId;
+            const chip = document.createElement('div');
+            chip.className = `inline-flex items-center gap-1.5 pl-3 pr-2 py-1.5 rounded-xl text-xs font-medium border transition cursor-pointer ${
+              isActive
+                ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
+                : 'bg-[#fcfaf5] text-slate-700 border-[#d6cec0] hover:border-amber-400 hover:bg-amber-50/70'
+            }`;
+            chip.onclick = () => loadSongIntoNotebook(song.id);
+
+            const titleSpan = document.createElement('span');
+            titleSpan.className = 'font-bold';
+            titleSpan.textContent = `♪ ${song.title || '未命名歌曲'}`;
+            chip.appendChild(titleSpan);
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.title = '刪除此歌曲';
+            delBtn.textContent = '×';
+            delBtn.className = `ml-1 w-4 h-4 rounded-full inline-flex items-center justify-center text-xs leading-none transition ${
+              isActive ? 'hover:bg-amber-700 text-amber-100' : 'hover:bg-rose-100 text-slate-400 hover:text-rose-600'
+            }`;
+            delBtn.onclick = (e) => {
+              e.stopPropagation();
+              deleteSavedSong(song.id);
+            };
+            chip.appendChild(delBtn);
+
+            songListWrap.appendChild(chip);
+          });
+
+          groupCard.appendChild(songListWrap);
+        }
+
+        albumContainer.appendChild(groupCard);
+      });
+    }
+
+    function syncHeaderDisplay() {
+      const titleVal = document.getElementById('songTitleInput').value.trim();
+      const albumVal = document.getElementById('albumNameInput').value.trim();
+      const lyricistVal = document.getElementById('lyricistInput').value.trim();
+      const composerVal = document.getElementById('composerInput').value.trim();
+
+      document.getElementById('displaySongTitle').textContent = titleVal || '未命名歌曲';
+
+      const albumBadge = document.getElementById('displayAlbumBadge');
+      if (albumVal) {
+        albumBadge.textContent = `專輯：${albumVal}`;
+        albumBadge.classList.remove('hidden');
+      } else {
+        albumBadge.classList.add('hidden');
+      }
+
+      const creditsRow = document.getElementById('displayCreditsRow');
+      const lyricistWrap = document.getElementById('displayLyricistWrap');
+      const composerWrap = document.getElementById('displayComposerWrap');
+
+      if (lyricistVal) {
+        document.getElementById('displayLyricist').textContent = lyricistVal;
+        lyricistWrap.classList.remove('hidden');
+      } else {
+        lyricistWrap.classList.add('hidden');
+      }
+
+      if (composerVal) {
+        document.getElementById('displayComposer').textContent = composerVal;
+        composerWrap.classList.remove('hidden');
+      } else {
+        composerWrap.classList.add('hidden');
+      }
+
+      if (lyricistVal || composerVal) {
+        creditsRow.classList.remove('hidden');
+      } else {
+        creditsRow.classList.add('hidden');
+      }
+    }
+
+    function updateEditingUIState() {
+      const statusBadge = document.getElementById('editingStatusBadge');
+      const topSaveLabel = document.getElementById('btnSaveSongLabel');
+      const paperSaveText = document.getElementById('paperSaveBtnText');
+
+      if (currentSongId) {
+        statusBadge.classList.remove('hidden');
+        topSaveLabel.textContent = '更新儲存這首歌';
+        paperSaveText.textContent = '更新筆記';
+      } else {
+        statusBadge.classList.add('hidden');
+        topSaveLabel.textContent = '儲存這首歌';
+        paperSaveText.textContent = '儲存筆記';
+      }
+    }
+
+    async function parseLyricsFromInput() {
+      const rawText = document.getElementById('rawLyricsInput').value;
+      if (!rawText.trim()) {
+        showToast('請先在輸入框貼上歌詞再進行轉換！');
+        return;
+      }
+
+      const btn = document.getElementById('btnConvertLyrics');
+      const originalText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '⏳ 正在智慧拆詞與語境翻譯中...';
+
+      try {
+        lyricsData = await parseFullLyricsText(rawText);
+        syncHeaderDisplay();
+        renderNotebook();
+        showToast('已完成智慧轉換！若需保存請點擊「儲存這首歌」');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    }
+
+    async function saveCurrentSong() {
+      const title = document.getElementById('songTitleInput').value.trim();
+      const album = document.getElementById('albumNameInput').value.trim();
+      const lyricist = document.getElementById('lyricistInput').value.trim();
+      const composer = document.getElementById('composerInput').value.trim();
+      const rawText = document.getElementById('rawLyricsInput').value;
+
+      if (!title) {
+        showToast('請先輸入「歌名」再儲存喔！');
+        document.getElementById('songTitleInput').focus();
+        return;
+      }
+
+      if (lyricsData.length === 0 && rawText.trim()) {
+        lyricsData = await parseFullLyricsText(rawText);
+        renderNotebook();
+      }
+
+      if (lyricsData.length === 0) {
+        showToast('請先輸入並轉換歌詞內容再儲存！');
+        return;
+      }
+
+      const songRecord = {
+        id: currentSongId || `song_${Date.now()}`,
+        title,
+        album,
+        lyricist,
+        composer,
+        rawText,
+        lyricsData: JSON.parse(JSON.stringify(lyricsData)),
+        updatedAt: new Date().toISOString()
+      };
+
+      const existingIdx = savedSongs.findIndex(s => s.id === songRecord.id);
+      if (existingIdx >= 0) {
+        savedSongs[existingIdx] = songRecord;
+        showToast(`已更新《${title}》的歌詞筆記！`);
+      } else {
+        savedSongs.unshift(songRecord);
+        currentSongId = songRecord.id;
+        showToast(`已將《${title}》儲存到上方筆記庫！`);
+      }
+
+      const albumGroupKey = album || UNCATEGORIZED_ALBUM;
+      expandedAlbums.add(albumGroupKey);
+      recordRecentView(songRecord.id);
+
+      syncHeaderDisplay();
+      updateEditingUIState();
+      persistSavedSongs();
+    }
+
+    function autoSaveActiveSongSilently() {
+      if (!currentSongId) return;
+      const idx = savedSongs.findIndex(s => s.id === currentSongId);
+      if (idx >= 0) {
+        savedSongs[idx].title = document.getElementById('songTitleInput').value.trim() || savedSongs[idx].title;
+        savedSongs[idx].album = document.getElementById('albumNameInput').value.trim();
+        savedSongs[idx].lyricist = document.getElementById('lyricistInput').value.trim();
+        savedSongs[idx].composer = document.getElementById('composerInput').value.trim();
+        savedSongs[idx].rawText = document.getElementById('rawLyricsInput').value;
+        savedSongs[idx].lyricsData = JSON.parse(JSON.stringify(lyricsData));
+        savedSongs[idx].updatedAt = new Date().toISOString();
+        persistSavedSongs();
+      }
+    }
+
+    function loadSongIntoNotebook(songId) {
+      const target = savedSongs.find(s => s.id === songId);
+      if (!target) return;
+
+      currentSongId = target.id;
+      document.getElementById('songTitleInput').value = target.title || '';
+      document.getElementById('albumNameInput').value = target.album || '';
+      document.getElementById('lyricistInput').value = target.lyricist || '';
+      document.getElementById('composerInput').value = target.composer || '';
+      document.getElementById('rawLyricsInput').value = target.rawText || '';
+      lyricsData = JSON.parse(JSON.stringify(target.lyricsData || []));
+
+      const albumGroupKey = (target.album || '').trim() || UNCATEGORIZED_ALBUM;
+      expandedAlbums.add(albumGroupKey);
+      recordRecentView(target.id);
+
+      syncHeaderDisplay();
+      updateEditingUIState();
+      renderSavedSongsLibrary();
+      renderNotebook();
+      showToast(`已載入《${target.title}》`);
+    }
+
+    function createNewBlankSong() {
+      currentSongId = null;
+      document.getElementById('songTitleInput').value = '';
+      document.getElementById('albumNameInput').value = '';
+      document.getElementById('lyricistInput').value = '';
+      document.getElementById('composerInput').value = '';
+      document.getElementById('rawLyricsInput').value = '';
+      lyricsData = [];
+
+      syncHeaderDisplay();
+      updateEditingUIState();
+      renderSavedSongsLibrary();
+      renderNotebook();
+      document.getElementById('songTitleInput').focus();
+      showToast('已開啟新的空白歌曲筆記');
+    }
+
+    function deleteSavedSong(songId) {
+      const idx = savedSongs.findIndex(s => s.id === songId);
+      if (idx < 0) return;
+      const removedTitle = savedSongs[idx].title;
+      savedSongs.splice(idx, 1);
+      recentSongIds = recentSongIds.filter(id => id !== songId);
+
+      if (currentSongId === songId) {
+        currentSongId = null;
+        updateEditingUIState();
+      }
+
+      persistSavedSongs();
+      showToast(`已刪除《${removedTitle}》`);
+    }
+
+    // =========================================================================
+    // 5. 筆記本三層對照渲染與單字/整句編輯互動
+    // =========================================================================
+    function renderNotebook() {
+      const container = document.getElementById('lyricsContainer');
+      container.innerHTML = '';
+
+      if (lyricsData.length === 0) {
+        const emptyState = document.createElement('div');
+        emptyState.className = 'py-16 text-center text-slate-400 space-y-2';
+        emptyState.innerHTML = `
+          <p class="text-base font-medium text-slate-500">目前筆記本是空白的</p>
+          <p class="text-xs">請在上方輸入「歌名」與「韓文歌詞」，點擊「✨ 一鍵智慧轉換並生成筆記」即可開始學習！</p>
+        `;
+        container.appendChild(emptyState);
+        return;
+      }
+
+      lyricsData.forEach((item, lineIdx) => {
+        if (item.type === 'meta') {
+          const metaDiv = document.createElement('div');
+          metaDiv.className = 'text-xs sm:text-sm text-slate-500 font-medium tracking-wide pt-1';
+          metaDiv.textContent = item.text;
+          container.appendChild(metaDiv);
+          return;
+        }
+
+        if (item.type === 'english_line') {
+          const enDiv = document.createElement('div');
+          enDiv.className = 'font-handwriting-en text-xl sm:text-2xl text-slate-700 leading-[32px] pt-1';
+          enDiv.textContent = item.text;
+          container.appendChild(enDiv);
+          return;
+        }
+
+        if (item.type === 'korean_line') {
+          const blockDiv = document.createElement('div');
+          blockDiv.className = 'pt-1 pb-2 border-b border-dashed border-[#e5decb] last:border-none';
+
+          const wordsRow = document.createElement('div');
+          wordsRow.className = 'flex flex-wrap items-end gap-x-3 gap-y-3 sm:gap-x-5';
+
+          item.tokens.forEach((token, tokenIdx) => {
+            if (token.isEn) {
+              const enInline = document.createElement('span');
+              enInline.className = 'font-handwriting-en text-xl sm:text-2xl text-slate-700 self-center px-1';
+              enInline.textContent = token.kr;
+              wordsRow.appendChild(enInline);
+              return;
+            }
+
+            const tokenCard = document.createElement('button');
+            tokenCard.type = 'button';
+            tokenCard.title = '點擊修改此單字的中文意思或羅馬拼音';
+            tokenCard.onclick = () => openEditModal(lineIdx, tokenIdx);
+            tokenCard.className = 'token-box text-center px-1.5 py-1 rounded-lg focus:outline-none cursor-pointer flex flex-col items-center';
+
+            const krSpan = document.createElement('span');
+            krSpan.className = 'font-kr text-lg sm:text-xl font-bold text-slate-900 tracking-wide leading-snug';
+            krSpan.textContent = token.kr;
+            tokenCard.appendChild(krSpan);
+
+            const zhSpan = document.createElement('span');
+            const isPlaceholder = token.zh === '（點擊標註）';
+            zhSpan.className = `font-zh text-xs sm:text-[13px] font-medium mt-0.5 leading-tight ${
+              isPlaceholder ? 'text-slate-400 italic' : 'text-[#2563eb]'
+            } ${visibilityState.zh ? '' : 'invisible'}`;
+            zhSpan.textContent = token.zh;
+            tokenCard.appendChild(zhSpan);
+
+            const romSpan = document.createElement('span');
+            romSpan.className = `font-rom text-[11px] sm:text-xs text-[#d97706] mt-0.5 leading-tight ${
+              visibilityState.rom ? '' : 'invisible'
+            }`;
+            romSpan.textContent = token.rom;
+            tokenCard.appendChild(romSpan);
+
+            wordsRow.appendChild(tokenCard);
+          });
+
+          blockDiv.appendChild(wordsRow);
+
+          if (item.translation) {
+            const transRow = document.createElement('button');
+            transRow.type = 'button';
+            transRow.title = '點擊修改整句中文翻譯';
+            transRow.onclick = () => openTranslationEditModal(lineIdx);
+            transRow.className = `mt-2.5 pl-3 py-0.5 text-left border-l-2 border-emerald-600/60 font-zh text-xs sm:text-sm text-emerald-900 italic hover:bg-emerald-50/70 rounded-r-lg transition cursor-pointer block w-full ${
+              visibilityState.trans ? '' : 'hidden'
+            }`;
+            transRow.textContent = item.translation;
+            blockDiv.appendChild(transRow);
+          }
+
+          container.appendChild(blockDiv);
+        }
+      });
+    }
+
+    function toggleVisibility(key) {
+      visibilityState[key] = !visibilityState[key];
+
+      const btnMap = {
+        zh: { id: 'btnToggleZh', label: '單字中文' },
+        rom: { id: 'btnToggleRom', label: '連音拼音' },
+        trans: { id: 'btnToggleTrans', label: '整句翻譯' }
+      };
+
+      const target = btnMap[key];
+      const btn = document.getElementById(target.id);
+      btn.textContent = `${target.label}：${visibilityState[key] ? '顯示' : '隱藏'}`;
+      btn.classList.toggle('opacity-60', !visibilityState[key]);
+
+      renderNotebook();
+    }
+
+    let editingTarget = null;
+
+    function openEditModal(lineIdx, tokenIdx) {
+      const token = lyricsData[lineIdx]?.tokens?.[tokenIdx];
+      if (!token) return;
+      editingTarget = { mode: 'token', lineIdx, tokenIdx };
+
+      document.getElementById('editModalTitle').textContent = '編輯單字標註';
+      document.getElementById('editPrimaryLabel').textContent = '韓文原詞';
+      document.getElementById('editModalKr').textContent = token.kr;
+      document.getElementById('editZhLabel').textContent = '單字中文意思';
+      document.getElementById('editModalZh').value = token.zh === '（點擊標註）' ? '' : token.zh;
+      document.getElementById('editRomWrap').classList.remove('hidden');
+      document.getElementById('editModalRom').value = token.rom;
+
+      document.getElementById('editModal').classList.remove('hidden');
+      document.getElementById('editModalZh').focus();
+    }
+
+    function openTranslationEditModal(lineIdx) {
+      const item = lyricsData[lineIdx];
+      if (!item) return;
+      editingTarget = { mode: 'translation', lineIdx };
+
+      document.getElementById('editModalTitle').textContent = '編輯整句中文翻譯';
+      document.getElementById('editPrimaryLabel').textContent = '韓文原句';
+      document.getElementById('editModalKr').textContent = item.rawKr || '';
+      document.getElementById('editZhLabel').textContent = '整句繁體中文翻譯';
+      document.getElementById('editModalZh').value = item.translation || '';
+      document.getElementById('editRomWrap').classList.add('hidden');
+
+      document.getElementById('editModal').classList.remove('hidden');
+      document.getElementById('editModalZh').focus();
+    }
+
+    function closeEditModal() {
+      editingTarget = null;
+      document.getElementById('editModal').classList.add('hidden');
+    }
+
+    function saveTokenEdit() {
+      if (!editingTarget) return;
+      const { mode, lineIdx, tokenIdx } = editingTarget;
+
+      if (mode === 'translation') {
+        const newTrans = document.getElementById('editModalZh').value.trim();
+        lyricsData[lineIdx].translation = newTrans || '（點擊此處輸入整句中文翻譯）';
+        lyricsData[lineIdx].isAutoTranslated = false;
+        closeEditModal();
+        renderNotebook();
+        autoSaveActiveSongSilently();
+        showToast('已更新整句中文翻譯！');
+        return;
+      }
+
+      const token = lyricsData[lineIdx].tokens[tokenIdx];
+      const newZh = document.getElementById('editModalZh').value.trim() || '（點擊標註）';
+      const newRom = document.getElementById('editModalRom').value.trim();
+
+      token.zh = newZh;
+      token.rom = newRom;
+
+      saveCustomDictEntry(token.kr, newZh, newRom);
+
+      closeEditModal();
+      renderNotebook();
+      autoSaveActiveSongSilently();
+      showToast(currentSongId ? '已更新單字標註並同步儲存至這首歌！' : '已更新單字標註並記憶到自訂字典！');
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toastMsg');
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    // 初始化（啟動時保持乾淨空白筆記本，並載入字體偏好、本機已儲存歌單與自訂字典）
+    window.addEventListener('DOMContentLoaded', () => {
+      const today = new Date();
+      document.getElementById('currentDate').textContent =
+        `${today.getFullYear()}.${String(today.getMonth() + 1).padStart(2, '0')}.${String(today.getDate()).padStart(2, '0')}`;
+
+      loadSavedEnglishFont();
+      loadCustomDict();
+      loadSavedSongsFromStorage();
+      syncHeaderDisplay();
+      updateEditingUIState();
+      renderNotebook();
+    });
+  </script>
+</body>
+</html>
