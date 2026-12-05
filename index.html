@@ -6,13 +6,15 @@
   <title>韓文歌詞手寫筆記本 - 歌單收藏與智慧標註</title>
   <!-- 載入 Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Identity Services (GIS) 用於 Google Drive OAuth 2.0 授權 -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <!-- 載入 Google Fonts：韓文、繁體中文、多款質感英文字體與等寬拼音字體 -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Lora:ital,wght@0,500;0,600;1,500&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
 
   <style>
-    /* 動態英文字體變數（預設改為成熟俐落的現代無襯線 Inter） */
+    /* 動態英文字體變數（預設為成熟俐落的現代無襯線 Inter） */
     :root {
       --en-font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       --en-font-style: normal;
@@ -126,37 +128,37 @@
       <!-- 顯示開關、英文字體切換與列印按鈕 -->
       <div class="flex flex-wrap items-center gap-2">
         <div class="flex items-center gap-1.5 bg-stone-100 border border-[#d6cec0] rounded-xl px-2.5 py-1">
-          <label for="enFontSelector" class="text-[11px] font-bold text-slate-600 whitespace-nowrap">英文字體：</label>
+          <label for="enFontSelector" class="text-[11px] font-semibold text-slate-600 whitespace-nowrap">英文字體：</label>
           <select id="enFontSelector" onchange="changeEnglishFont(this.value)"
-            class="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer">
+            class="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer">
             <option value="modern">俐落現代 (Inter)</option>
-            <option value="editorial">文藝雜誌 (Lora 襯線)</option>
-            <option value="calligraphy">優雅鋼筆 (Cormorant 斜體)</option>
+            <option value="editorial">文藝雜誌襯線 (Lora)</option>
+            <option value="calligraphy">優雅鋼筆斜體 (Cormorant)</option>
             <option value="mono">極簡打字機 (Mono)</option>
           </select>
         </div>
 
         <button id="btnToggleZh" type="button" onclick="toggleVisibility('zh')"
-          class="px-3 py-1.5 rounded-xl text-xs font-medium bg-[#2563eb] text-white shadow-xs hover:bg-blue-700 transition active:scale-95">
+          class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 text-white shadow-xs hover:bg-blue-700 transition active:scale-95">
           單字中文：顯示
         </button>
         <button id="btnToggleRom" type="button" onclick="toggleVisibility('rom')"
-          class="px-3 py-1.5 rounded-xl text-xs font-medium bg-[#d97706] text-white shadow-xs hover:bg-amber-700 transition active:scale-95">
+          class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 text-white shadow-xs hover:bg-amber-700 transition active:scale-95">
           連音拼音：顯示
         </button>
         <button id="btnToggleTrans" type="button" onclick="toggleVisibility('trans')"
-          class="px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-700 text-white shadow-xs hover:bg-emerald-800 transition active:scale-95">
+          class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-700 text-white shadow-xs hover:bg-emerald-800 transition active:scale-95">
           整句翻譯：顯示
         </button>
         <button type="button" onclick="window.print()"
-          class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800 text-white shadow-xs hover:bg-slate-900 transition active:scale-95">
+          class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-white shadow-xs hover:bg-slate-900 transition active:scale-95">
           列印 / 存成 PDF
         </button>
       </div>
     </div>
   </header>
 
-  <!-- 頂部：我的韓文歌詞筆記庫（最近瀏覽前三名 ＋ 專輯 +/- 折疊樹狀清單） -->
+  <!-- 頂部：我的韓文歌詞筆記庫（最近瀏覽前三名 ＋ 專輯 +/- 折疊樹狀清單 ＋ Google Drive 同步） -->
   <section class="no-print max-w-5xl mx-auto mb-5 bg-[#fcfaf5] border border-[#dfd7c8] rounded-2xl p-4 sm:px-5 shadow-sm">
     <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-[#e5decb]">
       <div class="flex items-center gap-2">
@@ -164,10 +166,40 @@
         <h2 class="text-sm font-bold text-slate-800">我的韓文歌詞筆記庫</h2>
         <span id="savedCountBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">0 首已儲存</span>
       </div>
-      <button type="button" onclick="createNewBlankSong()"
-        class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition active:scale-95 shadow-xs">
-        ＋ 新增空白歌曲
-      </button>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="toggleDriveConfigPanel()"
+          class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-100 text-sky-900 border border-sky-200 hover:bg-sky-200/70 transition active:scale-95">
+          ⚙️ Drive 設定
+        </button>
+        <button id="btnDriveUpload" type="button" onclick="syncToGoogleDrive('upload')"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-600 text-white hover:bg-sky-700 transition active:scale-95 shadow-xs">
+          ☁️ 上傳同步 Drive
+        </button>
+        <button id="btnDriveDownload" type="button" onclick="syncToGoogleDrive('download')"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition active:scale-95 shadow-xs">
+          ⬇️ 從 Drive 還原
+        </button>
+        <button type="button" onclick="createNewBlankSong()"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition active:scale-95 shadow-xs">
+          ＋ 新增空白歌曲
+        </button>
+      </div>
+    </div>
+
+    <!-- Google Drive Client ID 設定面板 -->
+    <div id="driveConfigPanel" class="hidden mb-3.5 pb-3 border-b border-dashed border-[#e5decb] bg-sky-50/70 p-3 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div class="text-xs text-slate-700 space-y-0.5">
+        <p class="font-bold text-sky-950">連結你的 Google Drive 雲端硬碟</p>
+        <p class="text-[11px] text-slate-600">貼上 Google Cloud Console 申請的 <strong>OAuth 用戶端 ID (Client ID)</strong>，網頁網域請授權 <code class="bg-white px-1 rounded border">https://sdfc27.github.io</code>。</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <input id="driveClientIdInput" type="text" placeholder="貼上 xxx.apps.googleusercontent.com"
+          class="px-3 py-1.5 rounded-xl bg-white border border-sky-200 text-xs text-slate-800 w-56 sm:w-64 focus:outline-none focus:border-sky-500" />
+        <button type="button" onclick="saveDriveClientId()"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-600 text-white hover:bg-sky-700">
+          儲存設定
+        </button>
+      </div>
     </div>
 
     <!-- 最近瀏覽前三名快速捷徑區 -->
@@ -600,7 +632,6 @@
       document.getElementById('apiKeyPanel').classList.add('hidden');
     }
 
-    // 若使用者有設定 Gemini API Key，直接呼叫 Gemini 進行整首歌詞的「上下文語境逐詞精準拆解」
     async function analyzeLyricsWithGemini(rawText, apiKey) {
       const prompt = `你是一位專業且貼近歌詞意境的韓文老師。請解析以下歌詞（可能包含純韓文、韓文加中文翻譯、或純英文）。
 規則：
@@ -675,7 +706,6 @@ ${rawText}`;
       });
     }
 
-    // 呼叫免費線上翻譯介面將韓文（單字或整句）翻成繁體中文
     async function fetchKoreanToZhTW(koreanText) {
       const cleaned = koreanText.trim();
       if (!cleaned) return '';
@@ -761,7 +791,6 @@ ${rawText}`;
       });
     }
 
-    // 自動將同一行中「韓文 + 中文翻譯」分離（例如：쏟아지는 햇살 속에 在傾瀉而下的陽光中）
     function splitInlineKoreanAndChinese(line) {
       const match = line.match(/^(.*[\uAC00-\uD7A3][.!?~"'()]*)\s+([\u4E00-\u9FFF].*)$/);
       if (match) {
@@ -1393,6 +1422,191 @@ ${rawText}`;
 
       persistSavedSongs();
       showToast(`已刪除《${removedTitle}》`);
+    }
+
+    // =========================================================================
+    // 4.5 Google Drive API 雲端自動同步引擎（上傳備份 & 從雲端還原）
+    // =========================================================================
+    const DRIVE_CLIENT_ID_KEY = 'kr_lyrics_drive_client_id_v1';
+    const DRIVE_BACKUP_FILENAME = 'korean_lyrics_notebook_backup.json';
+    const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+    let driveAccessToken = null;
+    let driveTokenClient = null;
+
+    function toggleDriveConfigPanel() {
+      const panel = document.getElementById('driveConfigPanel');
+      panel.classList.toggle('hidden');
+      const savedClientId = localStorage.getItem(DRIVE_CLIENT_ID_KEY) || '';
+      document.getElementById('driveClientIdInput').value = savedClientId;
+    }
+
+    function saveDriveClientId() {
+      const val = document.getElementById('driveClientIdInput').value.trim();
+      if (val) {
+        localStorage.setItem(DRIVE_CLIENT_ID_KEY, val);
+        driveAccessToken = null;
+        driveTokenClient = null;
+        showToast('已儲存 Google Drive Client ID！現在可以點擊「上傳同步 Drive」進行授權');
+      } else {
+        localStorage.removeItem(DRIVE_CLIENT_ID_KEY);
+        showToast('已清除 Google Drive Client ID');
+      }
+      document.getElementById('driveConfigPanel').classList.add('hidden');
+    }
+
+    function requestGoogleDriveToken(clientId) {
+      return new Promise((resolve, reject) => {
+        if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+          reject(new Error('Google 登入元件尚未載入完成，請稍後再試'));
+          return;
+        }
+        if (!driveTokenClient) {
+          driveTokenClient = google.accounts.oauth2.initTokenClient({
+            client_id: clientId,
+            scope: DRIVE_SCOPE,
+            callback: (tokenResponse) => {
+              if (tokenResponse && tokenResponse.access_token) {
+                driveAccessToken = tokenResponse.access_token;
+                resolve(driveAccessToken);
+              } else {
+                reject(new Error('Google 授權失敗或已取消'));
+              }
+            },
+            error_callback: (err) => {
+              reject(new Error(err?.message || 'Google 授權視窗發生錯誤'));
+            }
+          });
+        }
+        driveTokenClient.requestAccessToken({ prompt: driveAccessToken ? '' : 'consent' });
+      });
+    }
+
+    async function findBackupFileOnDrive(token) {
+      const q = encodeURIComponent(`name='${DRIVE_BACKUP_FILENAME}' and trashed=false`);
+      const resp = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!resp.ok) {
+        if (resp.status === 401) driveAccessToken = null;
+        throw new Error('查詢 Google Drive 檔案失敗');
+      }
+      const data = await resp.json();
+      return (data.files && data.files.length > 0) ? data.files[0] : null;
+    }
+
+    async function uploadBackupToDrive(token) {
+      const customDictRaw = localStorage.getItem(CUSTOM_DICT_KEY);
+      const savedGeminiKey = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
+      const payload = {
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        savedSongs,
+        recentSongIds,
+        customDict: customDictRaw ? JSON.parse(customDictRaw) : {},
+        geminiApiKey: savedGeminiKey
+      };
+      const jsonString = JSON.stringify(payload, null, 2);
+
+      const existingFile = await findBackupFileOnDrive(token);
+      const metadata = {
+        name: DRIVE_BACKUP_FILENAME,
+        mimeType: 'application/json'
+      };
+
+      const boundary = '-------kr_lyrics_sync_boundary_314159';
+      const multipartBody =
+        `--${boundary}\r\n` +
+        `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+        `${JSON.stringify(metadata)}\r\n` +
+        `--${boundary}\r\n` +
+        `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+        `${jsonString}\r\n` +
+        `--${boundary}--`;
+
+      const uploadUrl = existingFile
+        ? `https://www.googleapis.com/upload/drive/v3/files/${existingFile.id}?uploadType=multipart`
+        : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+
+      const resp = await fetch(uploadUrl, {
+        method: existingFile ? 'PATCH' : 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': `multipart/related; boundary=${boundary}`
+        },
+        body: multipartBody
+      });
+
+      if (!resp.ok) {
+        throw new Error('上傳備份至 Google Drive 失敗');
+      }
+      showToast(`☁️ 成功同步 ${savedSongs.length} 首歌曲、自訂字典與 AI 金鑰至 Google Drive！`);
+    }
+
+    async function downloadBackupFromDrive(token) {
+      const existingFile = await findBackupFileOnDrive(token);
+      if (!existingFile) {
+        showToast('Google Drive 裡尚未找到備份檔，請先按「上傳同步 Drive」建立雲端備份！');
+        return;
+      }
+
+      const resp = await fetch(`https://www.googleapis.com/drive/v3/files/${existingFile.id}?alt=media`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!resp.ok) {
+        throw new Error('下載 Google Drive 備份檔失敗');
+      }
+
+      const cloudData = await resp.json();
+      if (Array.isArray(cloudData.savedSongs)) {
+        savedSongs = cloudData.savedSongs;
+      }
+      if (Array.isArray(cloudData.recentSongIds)) {
+        recentSongIds = cloudData.recentSongIds;
+      }
+      if (cloudData.customDict && typeof cloudData.customDict === 'object') {
+        localStorage.setItem(CUSTOM_DICT_KEY, JSON.stringify(cloudData.customDict));
+        loadCustomDict();
+      }
+      if (cloudData.geminiApiKey && typeof cloudData.geminiApiKey === 'string') {
+        localStorage.setItem(GEMINI_KEY_STORAGE, cloudData.geminiApiKey);
+      }
+
+      persistSavedSongs();
+      if (currentSongId && savedSongs.some(s => s.id === currentSongId)) {
+        loadSongIntoNotebook(currentSongId);
+      } else if (savedSongs.length > 0) {
+        loadSongIntoNotebook(savedSongs[0].id);
+      }
+      showToast(`⬇️ 已從 Google Drive 成功還原 ${savedSongs.length} 首歌曲與 AI 設定！`);
+    }
+
+    async function syncToGoogleDrive(action) {
+      const clientId = localStorage.getItem(DRIVE_CLIENT_ID_KEY);
+      if (!clientId) {
+        toggleDriveConfigPanel();
+        showToast('請先貼入 Google Drive Client ID 並儲存設定喔！');
+        return;
+      }
+
+      const btnUp = document.getElementById('btnDriveUpload');
+      const btnDown = document.getElementById('btnDriveDownload');
+      btnUp.disabled = true;
+      btnDown.disabled = true;
+
+      try {
+        const token = driveAccessToken || await requestGoogleDriveToken(clientId);
+        if (action === 'upload') {
+          await uploadBackupToDrive(token);
+        } else {
+          await downloadBackupFromDrive(token);
+        }
+      } catch (err) {
+        driveAccessToken = null;
+        showToast(`Drive 同步失敗：${err.message}`);
+      } finally {
+        btnUp.disabled = false;
+        btnDown.disabled = false;
+      }
     }
 
     // =========================================================================
