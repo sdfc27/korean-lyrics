@@ -18,7 +18,7 @@
     :root {
       --en-font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       --en-font-style: normal;
-      --en-font-weight: 600;
+      --en-font-weight: 700;
       --en-letter-spacing: -0.01em;
     }
 
@@ -1479,7 +1479,133 @@ ${rawText}`;
     }
 
     function requestGoogleDriveToken(clientId) {
-// ... existing code ... -->
+      return new Promise((resolve, reject) => {
+        if (!window.google || !google.accounts || !google.accounts.oauth2) {
+          reject(new Error('Google 登入元件尚未載入完成，請稍候 2 秒再試'));
+          return;
+        }
+        if (driveAccessToken) {
+          resolve(driveAccessToken);
+          return;
+        }
+        driveTokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: DRIVE_SCOPE,
+          callback: (tokenResponse) => {
+            if (tokenResponse && tokenResponse.access_token) {
+              driveAccessToken = tokenResponse.access_token;
+              resolve(driveAccessToken);
+            } else {
+              reject(new Error('未能取得 Google Drive 授權'));
+            }
+          },
+          error_callback: (err) => {
+            reject(new Error(err?.message || 'Google 授權已取消或網域未授權'));
+          }
+        });
+        driveTokenClient.requestAccessToken({ prompt: '' });
+      });
+    }
+
+    async function findBackupFileOnDrive(token) {
+      const query = encodeURIComponent(`name='${DRIVE_BACKUP_FILENAME}' and trashed=false`);
+      const url = `https://www.googleapis.com/drive/v3/files?q=${query}&spaces=drive&fields=files(id,name,modifiedTime)`;
+      const resp = await fetch(url, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!resp.ok) {
+        if (resp.status === 401) driveAccessToken = null;
+        throw new Error('查詢雲端備份檔失敗');
+      }
+      const data = await resp.json();
+      return (data.files && data.files.length > 0) ? data.files[0] : null;
+    }
+
+    async function uploadBackupToDrive(token) {
+      let customDictObj = {};
+      try {
+        const rawDict = localStorage.getItem(CUSTOM_DICT_KEY);
+        if (rawDict) customDictObj = JSON.parse(rawDict);
+      } catch (e) {}
+
+      const payload = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        savedSongs,
+        recentSongIds,
+        customDict: customDictObj,
+        geminiApiKey: localStorage.getItem(GEMINI_KEY_STORAGE) || ''
+      };
+
+      const existingFile = await findBackupFileOnDrive(token);
+      const boundary = '-------314159265358979323846';
+      const metadata = {
+        name: DRIVE_BACKUP_FILENAME,
+        mimeType: 'application/json'
+      };
+
+      const multipartBody =
+        `--${boundary}\r\n` +
+        `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+        `${JSON.stringify(metadata)}\r\n` +
+        `--${boundary}\r\n` +
+        `Content-Type: application/json\r\n\r\n` +
+        `${JSON.stringify(payload)}\r\n` +
+        `--${boundary}--`;
+
+      const uploadUrl = existingFile
+        ? `https://www.googleapis.com/upload/drive/v3/files/${existingFile.id}?uploadType=multipart`
+        : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`;
+
+      const resp = await fetch(uploadUrl, {
+        method: existingFile ? 'PATCH' : 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': `multipart/related; boundary=${boundary}`
+        },
+        body: multipartBody
+      });
+
+      if (!resp.ok) {
+        throw new Error('上傳至 Google Drive 失敗');
+      }
+    }
+
+    async function downloadBackupFromDrive(token) {
+      const existingFile = await findBackupFileOnDrive(token);
+      if (!existingFile) {
+        throw new Error('雲端硬碟中尚未找到備份檔，請先在有資料的裝置按「上傳同步 Drive」');
+      }
+
+      const url = `https://www.googleapis.com/drive/v3/files/${existingFile.id}?alt=media`;
+      const resp = await fetch(url, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!resp.ok) {
+        throw new Error('讀取雲端備份檔失敗');
+      }
+
+      const data = await resp.json();
+      if (Array.isArray(data.savedSongs)) {
+        savedSongs = data.savedSongs;
+      }
+      if (Array.isArray(data.recentSongIds)) {
+        recentSongIds = data.recentSongIds;
+      }
+      if (data.customDict && typeof data.customDict === 'object') {
+        localStorage.setItem(CUSTOM_DICT_KEY, JSON.stringify(data.customDict));
+        loadCustomDict();
+      }
+      if (data.geminiApiKey && typeof data.geminiApiKey === 'string') {
+        localStorage.setItem(GEMINI_KEY_STORAGE, data.geminiApiKey);
+      }
+
+      persistSavedSongs();
+      if (savedSongs.length > 0) {
+        loadSongIntoNotebook(savedSongs[0].id);
+      }
+    }
+
     async function syncToGoogleDrive(action) {
       const clientId = getActiveDriveClientId();
       if (!clientId) {
@@ -1489,4 +1615,261 @@ ${rawText}`;
       }
 
       const btnUp = document.getElementById('btnDriveUpload');
-// ... existing code ... -->
+      const btnDown = document.getElementById('btnDriveDownload');
+      btnUp.disabled = true;
+      btnDown.disabled = true;
+
+      try {
+        const token = await requestGoogleDriveToken(clientId);
+        if (action === 'upload') {
+          await uploadBackupToDrive(token);
+          showToast(`☁️ 已成功備份 ${savedSongs.length} 首歌曲（含 AI 設定）至 Google Drive！`);
+        } else {
+          await downloadBackupFromDrive(token);
+          showToast(`⬇️ 已從 Google Drive 還原 ${savedSongs.length} 首歌曲（含 AI 設定）！`);
+        }
+      } catch (err) {
+        showToast(err.message || 'Google Drive 同步發生錯誤');
+      } finally {
+        btnUp.disabled = false;
+        btnDown.disabled = false;
+      }
+    }
+
+    // =========================================================================
+    // 5. 渲染筆記本內容、顯示切換與點擊微調彈窗
+    // =========================================================================
+    let activeEditTarget = null;
+
+    function toggleVisibility(layer) {
+      visibilityState[layer] = !visibilityState[layer];
+      const btnMap = {
+        zh: { id: 'btnToggleZh', label: '單字中文', activeBg: 'bg-blue-600' },
+        rom: { id: 'btnToggleRom', label: '連音拼音', activeBg: 'bg-amber-600' },
+        trans: { id: 'btnToggleTrans', label: '整句翻譯', activeBg: 'bg-emerald-700' }
+      };
+      const cfg = btnMap[layer];
+      const btn = document.getElementById(cfg.id);
+      if (visibilityState[layer]) {
+        btn.textContent = `${cfg.label}：顯示`;
+        btn.className = `px-3 py-1.5 rounded-xl text-xs font-semibold ${cfg.activeBg} text-white shadow-xs transition active:scale-95`;
+      } else {
+        btn.textContent = `${cfg.label}：隱藏`;
+        btn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-200 text-slate-600 shadow-xs transition active:scale-95';
+      }
+      renderNotebook();
+    }
+
+    function renderNotebook() {
+      const container = document.getElementById('lyricsContainer');
+      container.innerHTML = '';
+
+      if (!lyricsData || lyricsData.length === 0) {
+        container.innerHTML = `
+          <div class="py-12 text-center text-slate-400 text-xs sm:text-sm">
+            目前筆記本為空白。請在上方輸入「歌名」與歌詞後，點擊「✨ 一鍵智慧轉換並生成筆記」。
+          </div>
+        `;
+        return;
+      }
+
+      lyricsData.forEach((item, lineIdx) => {
+        if (item.type === 'meta') {
+          const metaDiv = document.createElement('div');
+          metaDiv.className = 'pt-2 pb-1 text-xs sm:text-sm font-zh font-medium text-slate-500 border-b border-dashed border-[#dcd4c4]';
+          metaDiv.textContent = item.text;
+          container.appendChild(metaDiv);
+          return;
+        }
+
+        if (item.type === 'english_line') {
+          const enDiv = document.createElement('div');
+          enDiv.className = 'font-handwriting-en text-xl sm:text-2xl text-slate-800 tracking-wide leading-relaxed';
+          enDiv.textContent = item.text;
+          container.appendChild(enDiv);
+          return;
+        }
+
+        if (item.type === 'korean_line') {
+          const lineBlock = document.createElement('div');
+          lineBlock.className = 'space-y-2.5';
+
+          // 三層對照單字列
+          const tokensRow = document.createElement('div');
+          tokensRow.className = 'flex flex-wrap items-end gap-x-4 gap-y-3';
+
+          item.tokens.forEach((tok, tokIdx) => {
+            if (tok.isEn) {
+              const enSpan = document.createElement('span');
+              enSpan.className = 'font-handwriting-en text-xl sm:text-2xl text-slate-800 self-center px-1';
+              enSpan.textContent = tok.kr;
+              tokensRow.appendChild(enSpan);
+              return;
+            }
+
+            const tokBox = document.createElement('div');
+            tokBox.className = 'token-box cursor-pointer rounded-xl px-1.5 py-1 flex flex-col items-center text-center select-none';
+            tokBox.title = '點擊微調此單字的中文與連音拼音';
+            tokBox.onclick = () => openTokenEditModal(lineIdx, tokIdx);
+
+            // 第一層：韓文原詞
+            const krEl = document.createElement('span');
+            krEl.className = 'font-kr text-lg sm:text-xl font-bold text-slate-900 leading-snug';
+            krEl.textContent = tok.kr;
+            tokBox.appendChild(krEl);
+
+            // 第二層：單字中文
+            if (visibilityState.zh) {
+              const zhEl = document.createElement('span');
+              const isUnlabeled = !tok.zh || tok.zh === '（點擊標註）';
+              zhEl.className = `font-zh text-xs sm:text-[13px] font-medium mt-0.5 leading-tight ${
+                isUnlabeled ? 'text-slate-400 italic' : 'text-[#2563eb]'
+              }`;
+              zhEl.textContent = tok.zh || '（點擊標註）';
+              tokBox.appendChild(zhEl);
+            }
+
+            // 第三層：連音羅馬拼音
+            if (visibilityState.rom) {
+              const romEl = document.createElement('span');
+              romEl.className = 'font-rom text-[11px] sm:text-xs font-medium text-[#d97706] mt-0.5 leading-tight';
+              romEl.textContent = tok.rom || '';
+              tokBox.appendChild(romEl);
+            }
+
+            tokensRow.appendChild(tokBox);
+          });
+
+          lineBlock.appendChild(tokensRow);
+
+          // 整句中文翻譯（綠色左側邊線）
+          if (visibilityState.trans) {
+            const transRow = document.createElement('div');
+            transRow.className = 'pl-3 border-l-2 border-emerald-600/70 flex items-center gap-2 cursor-pointer group';
+            transRow.title = '點擊修改整句中文翻譯';
+            transRow.onclick = () => openSentenceEditModal(lineIdx);
+
+            const transText = document.createElement('p');
+            transText.className = 'font-zh text-xs sm:text-sm italic text-emerald-800/90 group-hover:text-emerald-950 transition';
+            transText.textContent = item.translation || '（點擊此處輸入整句中文翻譯）';
+            transRow.appendChild(transText);
+
+            lineBlock.appendChild(transRow);
+          }
+
+          container.appendChild(lineBlock);
+        }
+      });
+    }
+
+    function openTokenEditModal(lineIdx, tokIdx) {
+      const tok = lyricsData[lineIdx]?.tokens?.[tokIdx];
+      if (!tok) return;
+      activeEditTarget = { type: 'token', lineIdx, tokIdx };
+
+      document.getElementById('editModalTitle').textContent = '編輯單字標註';
+      document.getElementById('editPrimaryLabelWrap').classList.remove('hidden');
+      document.getElementById('editPrimaryLabel').textContent = '韓文原詞';
+      document.getElementById('editModalKr').textContent = tok.kr;
+      document.getElementById('editZhLabel').textContent = '單字中文意思';
+      document.getElementById('editModalZh').value = tok.zh === '（點擊標註）' ? '' : (tok.zh || '');
+      document.getElementById('editRomWrap').classList.remove('hidden');
+      document.getElementById('editModalRom').value = tok.rom || '';
+
+      document.getElementById('editModal').classList.remove('hidden');
+      document.getElementById('editModalZh').focus();
+    }
+
+    function openSentenceEditModal(lineIdx) {
+      const lineItem = lyricsData[lineIdx];
+      if (!lineItem) return;
+      activeEditTarget = { type: 'sentence', lineIdx };
+
+      document.getElementById('editModalTitle').textContent = '編輯整句中文翻譯';
+      document.getElementById('editPrimaryLabelWrap').classList.remove('hidden');
+      document.getElementById('editPrimaryLabel').textContent = '韓文原句';
+      document.getElementById('editModalKr').textContent = lineItem.rawKr || '';
+      document.getElementById('editZhLabel').textContent = '整句中文翻譯';
+      document.getElementById('editModalZh').value = lineItem.translation || '';
+      document.getElementById('editRomWrap').classList.add('hidden');
+
+      document.getElementById('editModal').classList.remove('hidden');
+      document.getElementById('editModalZh').focus();
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').classList.add('hidden');
+      activeEditTarget = null;
+    }
+
+    function saveTokenEdit() {
+      if (!activeEditTarget) return;
+
+      if (activeEditTarget.type === 'token') {
+        const { lineIdx, tokIdx } = activeEditTarget;
+        const tok = lyricsData[lineIdx]?.tokens?.[tokIdx];
+        if (tok) {
+          const newZh = document.getElementById('editModalZh').value.trim() || '（點擊標註）';
+          const newRom = document.getElementById('editModalRom').value.trim();
+          tok.zh = newZh;
+          tok.rom = newRom;
+          saveCustomDictEntry(tok.kr, newZh, newRom);
+        }
+      } else if (activeEditTarget.type === 'sentence') {
+        const { lineIdx } = activeEditTarget;
+        const lineItem = lyricsData[lineIdx];
+        if (lineItem) {
+          lineItem.translation = document.getElementById('editModalZh').value.trim();
+          lineItem.isAutoTranslated = false;
+        }
+      }
+
+      closeEditModal();
+      renderNotebook();
+      autoSaveActiveSongSilently();
+      showToast('已套用修改並自動儲存！');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toastMsg');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 3200);
+    }
+
+    // 支援彈窗內按 Enter 直接套用儲存
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !document.getElementById('editModal').classList.contains('hidden')) {
+        e.preventDefault();
+        saveTokenEdit();
+      } else if (e.key === 'Escape' && !document.getElementById('editModal').classList.contains('hidden')) {
+        closeEditModal();
+      }
+    });
+
+    // 頁面載入初始化
+    window.addEventListener('DOMContentLoaded', () => {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      document.getElementById('currentDate').textContent = `${yyyy}.${mm}.${dd}`;
+
+      loadSavedEnglishFont();
+      loadCustomDict();
+      loadSavedSongsFromStorage();
+
+      if (savedSongs.length > 0) {
+        loadSongIntoNotebook(savedSongs[0].id);
+      } else {
+        renderNotebook();
+      }
+    });
+  </script>
+</body>
+</html>
