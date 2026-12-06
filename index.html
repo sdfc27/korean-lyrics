@@ -14,7 +14,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Lora:ital,wght@0,500;0,600;1,500&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
 
   <style>
-    /* 動態英文字體變數（預設為成熟俐落的現代無襯線 Inter） */
     :root {
       --en-font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       --en-font-style: normal;
@@ -22,14 +21,12 @@
       --en-letter-spacing: -0.01em;
     }
 
-    /* 全域字體與溫暖桌布底色 */
     body {
       font-family: 'Inter', 'Noto Sans TC', 'Noto Sans KR', sans-serif;
       background-color: #ece6da;
       color: #1e293b;
     }
 
-    /* 手寫橫線筆記本紙張質感 */
     .notebook-paper {
       background-color: #fcfaf5;
       background-image:
@@ -61,7 +58,6 @@
       }
     }
 
-    /* 英文與歌名標題質感字體（隨右上角字體選單即時切換） */
     .font-handwriting-en {
       font-family: var(--en-font-family);
       font-style: var(--en-font-style);
@@ -69,22 +65,18 @@
       letter-spacing: var(--en-letter-spacing);
     }
 
-    /* 韓文詞彙字體 */
     .font-kr {
       font-family: 'Noto Sans KR', sans-serif;
     }
 
-    /* 中文標註字體 */
     .font-zh {
       font-family: 'Noto Sans TC', sans-serif;
     }
 
-    /* 羅馬拼音字體 */
     .font-rom {
       font-family: 'JetBrains Mono', monospace;
     }
 
-    /* 單字可點擊微調樣式 */
     .token-box {
       transition: transform 0.12s ease, background-color 0.15s ease;
     }
@@ -93,7 +85,6 @@
       transform: translateY(-1px);
     }
 
-    /* 列印時隱藏控制與編輯面板，僅輸出純淨筆記紙張 */
     @media print {
       body {
         background-color: #ffffff !important;
@@ -125,7 +116,7 @@
         <p class="text-xs text-slate-500 mt-0.5">支持「韓文原詞 ＋ 單字中文 ＋ 連音拼音 ＋ 整句翻譯」自動智慧標註與歌單收藏</p>
       </div>
 
-      <!-- 顯示開關、英文字體切換與列印按鈕 -->
+      <!-- 顯示開關、英文字體切換、語速與列印按鈕 -->
       <div class="flex flex-wrap items-center gap-2">
         <div class="flex items-center gap-1.5 bg-stone-100 border border-[#d6cec0] rounded-xl px-2.5 py-1">
           <label for="enFontSelector" class="text-[11px] font-semibold text-slate-600 whitespace-nowrap">英文字體：</label>
@@ -137,6 +128,11 @@
             <option value="mono">極簡打字機 (Mono)</option>
           </select>
         </div>
+
+        <button id="btnToggleSpeechRate" type="button" onclick="toggleSpeechRate()"
+          class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-purple-600 text-white shadow-xs hover:bg-purple-700 transition active:scale-95">
+          🔊 語速：1.0x 原速
+        </button>
 
         <button id="btnToggleZh" type="button" onclick="toggleVisibility('zh')"
           class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 text-white shadow-xs hover:bg-blue-700 transition active:scale-95">
@@ -186,15 +182,15 @@
       </div>
     </div>
 
-    <!-- Google Drive Client ID 設定面板 -->
-    <div id="driveConfigPanel" class="hidden mb-3.5 pb-3 border-b border-dashed border-[#e5decb] bg-sky-50/70 p-3 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+    <!-- Google Drive Client ID 設定抽屜 -->
+    <div id="driveConfigPanel" class="hidden mb-3 p-3 rounded-xl bg-sky-50/80 border border-sky-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
       <div class="text-xs text-slate-700 space-y-0.5">
-        <p class="font-bold text-sky-950">連結你的 Google Drive 雲端硬碟</p>
-        <p class="text-[11px] text-slate-600">貼上 Google Cloud Console 申請的 <strong>OAuth 用戶端 ID (Client ID)</strong>，網頁網域請授權 <code class="bg-white px-1 rounded border">https://sdfc27.github.io</code>。</p>
+        <p class="font-bold text-sky-950">Google Drive 跨裝置自動同步設定（已內建預設 Client ID）</p>
+        <p class="text-[11px] text-slate-600">直接按上方「☁️ 上傳同步 Drive」或「⬇️ 從 Drive 還原」即可登入同步，無需重複輸入；亦可在此自訂覆蓋 OAuth Client ID。</p>
       </div>
       <div class="flex items-center gap-2 shrink-0">
         <input id="driveClientIdInput" type="text" placeholder="貼上 xxx.apps.googleusercontent.com"
-          class="px-3 py-1.5 rounded-xl bg-white border border-sky-200 text-xs text-slate-800 w-56 sm:w-64 focus:outline-none focus:border-sky-500" />
+          class="px-3 py-1.5 rounded-xl bg-white border border-sky-200 text-xs text-slate-800 w-52 sm:w-64 focus:outline-none focus:border-sky-500" />
         <button type="button" onclick="saveDriveClientId()"
           class="px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-600 text-white hover:bg-sky-700">
           儲存設定
@@ -203,101 +199,138 @@
     </div>
 
     <!-- 最近瀏覽前三名快速捷徑區 -->
-    <div id="recentSongsBlock" class="hidden mb-3.5 pb-3 border-b border-dashed border-[#e5decb]">
+    <div id="recentSongsBlock" class="hidden mb-3 pb-3 border-b border-dashed border-[#e5decb]">
       <div class="flex items-center gap-1.5 mb-2">
         <span class="text-xs">🔥</span>
-        <span class="text-xs font-bold text-slate-600">最近瀏覽前三名（常練捷徑）</span>
+        <span class="text-xs font-bold text-slate-700">最近瀏覽前三名（常練捷徑）</span>
       </div>
       <div id="recentSongsContainer" class="flex flex-wrap items-center gap-2"></div>
     </div>
 
-    <!-- 專輯階層 +/- 折疊樹狀清單 -->
+    <!-- 專輯階層折疊樹狀清單容器 -->
     <div id="albumTreeContainer" class="space-y-2">
       <span class="text-xs text-slate-400">尚未儲存任何歌曲。在下方輸入歌名、歌詞並轉換後，點擊「儲存這首歌」即可永久保存在這裡！</span>
     </div>
   </section>
 
-  <!-- 歌曲資訊與歌詞智慧轉換輸入區 -->
+  <!-- 歌曲資訊與歌詞智慧轉換輸入區（支援展開 / 折疊） -->
   <section class="no-print max-w-5xl mx-auto mb-6 bg-[#fcfaf5] border border-[#dfd7c8] rounded-2xl p-4 sm:p-6 shadow-sm">
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2">
         <h2 class="text-sm sm:text-base font-bold text-slate-800">1. 輸入歌曲資訊與歌詞</h2>
         <span id="editingStatusBadge" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800">
           正在編輯已儲存歌曲
         </span>
       </div>
-      <span class="text-xs text-slate-400">貼上純韓文或中韓對照歌詞皆可自動轉換</span>
-    </div>
-
-    <!-- 歌名、專輯、作詞、作曲四欄位（作詞與作曲可留白） -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
-      <div>
-        <label for="songTitleInput" class="block text-xs font-semibold text-slate-600 mb-1">歌名 <span class="text-rose-500">*</span></label>
-        <input id="songTitleInput" type="text" placeholder="例如：Hey You" oninput="syncHeaderDisplay()"
-          class="w-full px-3.5 py-2 rounded-xl bg-white border border-[#d6cec0] text-sm text-slate-800 focus:outline-none focus:border-blue-500" />
-      </div>
-      <div>
-        <label for="albumNameInput" class="block text-xs font-semibold text-slate-600 mb-1">專輯名稱（作為第一層分類）</label>
-        <input id="albumNameInput" type="text" placeholder="例如：EAR FUN" oninput="syncHeaderDisplay()"
-          class="w-full px-3.5 py-2 rounded-xl bg-white border border-[#d6cec0] text-sm text-slate-800 focus:outline-none focus:border-blue-500" />
-      </div>
-      <div>
-        <label for="lyricistInput" class="block text-xs font-semibold text-slate-600 mb-1">作詞（選填，可留白）</label>
-        <input id="lyricistInput" type="text" placeholder="例如：한성호" oninput="syncHeaderDisplay()"
-          class="w-full px-3.5 py-2 rounded-xl bg-white border border-[#d6cec0] text-sm text-slate-800 focus:outline-none focus:border-blue-500" />
-      </div>
-      <div>
-        <label for="composerInput" class="block text-xs font-semibold text-slate-600 mb-1">作曲（選填，可留白）</label>
-        <input id="composerInput" type="text" placeholder="例如：김도훈, 이상호" oninput="syncHeaderDisplay()"
-          class="w-full px-3.5 py-2 rounded-xl bg-white border border-[#d6cec0] text-sm text-slate-800 focus:outline-none focus:border-blue-500" />
-      </div>
-    </div>
-
-    <!-- 歌詞貼上框 -->
-    <textarea id="rawLyricsInput" rows="6"
-      placeholder="請直接貼上歌詞（支援純韓文自動翻譯、韓文＋下一行中文、或同一行「韓文 中文翻譯」，純英文行會自動保留不翻譯）..."
-      class="w-full p-3.5 rounded-xl bg-white border border-[#d6cec0] text-xs sm:text-sm text-slate-700 leading-relaxed focus:outline-none focus:border-blue-500 mb-3"></textarea>
-
-    <!-- 操作按鈕列：一鍵智慧轉換 + AI 語境精準模式 + 儲存這首歌 -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-        <span>點擊筆記本上的「單字」或「整句中文翻譯」皆可直接微調。</span>
-        <button type="button" onclick="toggleApiKeyPanel()"
-          class="text-blue-700 hover:text-blue-900 underline font-semibold">
-          ⚙️ 進階：設定免費 Gemini AI 語境老師（讓單字翻譯 100% 貼合歌詞語氣）
-        </button>
-      </div>
-      <div class="flex flex-wrap items-center gap-2 self-end sm:self-auto">
-        <button id="btnConvertLyrics" type="button" onclick="parseLyricsFromInput()"
-          class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 text-white shadow hover:bg-blue-700 transition active:scale-95">
-          ✨ 一鍵智慧轉換並生成筆記
-        </button>
-        <button id="btnSaveSongTop" type="button" onclick="saveCurrentSong(false)"
-          class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-600 text-white shadow hover:bg-amber-700 transition active:scale-95 flex items-center gap-1.5">
-          <span>💾</span>
-          <span id="btnSaveSongLabel">儲存這首歌</span>
-        </button>
-        <button id="btnSaveAsNewSong" type="button" onclick="saveCurrentSong(true)"
-          class="hidden px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 text-white shadow hover:bg-emerald-700 transition active:scale-95 flex items-center gap-1">
-          <span>➕</span>
-          <span>另存為新歌</span>
+      <div class="flex items-center gap-2">
+        <span class="hidden md:inline text-xs text-slate-400">貼上純韓文或中韓對照歌詞皆可自動轉換</span>
+        <button id="btnToggleInputSection" type="button" onclick="toggleInputSection()"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold bg-stone-100 text-slate-700 border border-[#d6cec0] hover:bg-stone-200/80 transition active:scale-95">
+          ➖ 收合編輯區
         </button>
       </div>
     </div>
 
-    <!-- 選填：免費 Gemini API Key 語境精準解析設定抽屜 -->
-    <div id="apiKeyPanel" class="hidden mt-3 pt-3 border-t border-[#dfd7c8] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-blue-50/60 p-3 rounded-xl">
-      <div class="text-xs text-slate-700 space-y-0.5">
-        <p class="font-bold text-blue-900">為什麼有時候單字直譯會怪怪的？</p>
-        <p class="text-[11px] text-slate-600">單獨把一個韓文詞丟給普通翻譯機，常會失去前後文（例如把「方法 수」翻成「數位」）。貼入免費的 <strong>Google Gemini API Key</strong>，就能讓 AI 根據整句歌詞語氣幫你精準拆解每個單字的意思！</p>
+    <div id="inputSectionBody" class="mt-3 pt-3 border-t border-dashed border-[#e5decb]">
+      <!-- 歌手、歌名、專輯、作詞、作曲五欄位 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-3">
+        <div>
+          <label for="artistNameInput" class="block text-xs font-semibold text-slate-600 mb-1">歌手 / 團體</label>
+          <input id="artistNameInput" type="text" placeholder="例如：CNBLUE" oninput="syncHeaderDisplay()"
+            class="w-full px-3.5 py-2 rounded-xl bg-white border border-[#d6cec0] text-sm text-slate-800 focus:outline-none focus:border-blue-500" />
+        </div>
+        <div>
+          <label for="songTitleInput" class="block text-xs font-semibold text-slate-600 mb-1">歌名 <span class="text-rose-500">*</span></label>
+          <input id="songTitleInput" type="text" placeholder="例如：Hey You" oninput="syncHeaderDisplay()"
+            class="w-full px-3.5 py-2 rounded-xl bg-white border border-[#d6cec0] text-sm text-slate-800 focus:outline-none focus:border-blue-500" />
+        </div>
+        <div>
+          <label for="albumNameInput" class="block text-xs font-semibold text-slate-600 mb-1">專輯名稱（第一層分類）</label>
+          <input id="albumNameInput" type="text" placeholder="例如：EAR FUN" oninput="syncHeaderDisplay()"
+            class="w-full px-3.5 py-2 rounded-xl bg-white border border-[#d6cec0] text-sm text-slate-800 focus:outline-none focus:border-blue-500" />
+        </div>
+        <div>
+          <label for="lyricistInput" class="block text-xs font-semibold text-slate-600 mb-1">作詞（選填，可留白）</label>
+          <input id="lyricistInput" type="text" placeholder="例如：한성호" oninput="syncHeaderDisplay()"
+            class="w-full px-3.5 py-2 rounded-xl bg-white border border-[#d6cec0] text-sm text-slate-800 focus:outline-none focus:border-blue-500" />
+        </div>
+        <div>
+          <label for="composerInput" class="block text-xs font-semibold text-slate-600 mb-1">作曲（選填，可留白）</label>
+          <input id="composerInput" type="text" placeholder="例如：김도훈, 이상호" oninput="syncHeaderDisplay()"
+            class="w-full px-3.5 py-2 rounded-xl bg-white border border-[#d6cec0] text-sm text-slate-800 focus:outline-none focus:border-blue-500" />
+        </div>
       </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <input id="geminiApiKeyInput" type="password" placeholder="貼上 AIzaSy... 金鑰（選填）"
-          class="px-3 py-1.5 rounded-xl bg-white border border-blue-200 text-xs text-slate-800 w-48 sm:w-56 focus:outline-none focus:border-blue-500" />
-        <button type="button" onclick="saveGeminiApiKey()"
-          class="px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700">
-          儲存金鑰
-        </button>
+
+      <!-- 線上自動搜尋抓歌詞工具列 -->
+      <div class="mb-3 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/80 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs text-amber-950 font-medium">懶得找歌詞？輸入上方「歌手」與「歌名」後可直接搜尋並預覽比對：</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnSearchOnlineLyrics" type="button" onclick="searchOnlineLyrics()"
+            class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700 transition active:scale-95 shadow-xs">
+            🔍 線上搜歌詞
+          </button>
+          <button type="button" onclick="openGoogleLyricsSearch()"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-[#d6cec0] hover:bg-stone-100 transition active:scale-95">
+            🌐 Google 搜歌詞
+          </button>
+        </div>
+      </div>
+
+      <!-- 線上歌詞候選比對預覽清單 -->
+      <div id="lyricsSearchResultsPanel" class="hidden mb-3 p-3 rounded-xl bg-white border border-amber-300 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-800">請比對歌手、專輯、曲長與前兩句歌詞，點擊正確版本填入：</span>
+          <button type="button" onclick="closeLyricsSearchResults()" class="text-xs text-slate-400 hover:text-slate-700 font-bold">✕ 關閉</button>
+        </div>
+        <div id="lyricsSearchResultsList" class="space-y-2"></div>
+      </div>
+
+      <!-- 歌詞貼上框 -->
+      <textarea id="rawLyricsInput" rows="6"
+        placeholder="請直接貼上歌詞（支援純韓文自動翻譯、韓文＋下一行中文、或同一行「韓文 中文翻譯」，純英文行會自動保留不翻譯）..."
+        class="w-full p-3.5 rounded-xl bg-white border border-[#d6cec0] text-xs sm:text-sm text-slate-700 leading-relaxed focus:outline-none focus:border-blue-500 mb-3"></textarea>
+
+      <!-- 操作按鈕列：一鍵智慧轉換 + AI 語境精準模式 + 儲存這首歌 -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          <span>點擊筆記本上的「單字」或「整句中文翻譯」皆可直接微調。</span>
+          <button type="button" onclick="toggleApiKeyPanel()"
+            class="text-blue-700 hover:text-blue-900 underline font-semibold">
+            ⚙️ 進階：設定免費 Gemini AI 語境老師（讓單字翻譯 100% 貼合歌詞語氣）
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 self-end sm:self-auto">
+          <button id="btnConvertLyrics" type="button" onclick="parseLyricsFromInput()"
+            class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 text-white shadow hover:bg-blue-700 transition active:scale-95">
+            ✨ 一鍵智慧轉換並生成筆記
+          </button>
+          <button id="btnSaveSongTop" type="button" onclick="saveCurrentSong(false)"
+            class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-600 text-white shadow hover:bg-amber-700 transition active:scale-95 flex items-center gap-1.5">
+            <span>💾</span>
+            <span id="btnSaveSongLabel">儲存這首歌</span>
+          </button>
+          <button id="btnSaveAsNewSong" type="button" onclick="saveCurrentSong(true)"
+            class="hidden px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 text-white shadow hover:bg-emerald-700 transition active:scale-95 flex items-center gap-1">
+            <span>➕</span>
+            <span>另存為新歌</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 選填：免費 Gemini API Key 語境精準解析設定抽屜 -->
+      <div id="apiKeyPanel" class="hidden mt-3 pt-3 border-t border-[#dfd7c8] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-blue-50/60 p-3 rounded-xl">
+        <div class="text-xs text-slate-700 space-y-0.5">
+          <p class="font-bold text-blue-900">為什麼有時候單字直譯會怪怪的？</p>
+          <p class="text-[11px] text-slate-600">單獨把一個韓文詞丟給普通翻譯機，常會失去前後文（例如把「方法 수」翻成「數位」）。貼入免費的 <strong>Google Gemini API Key</strong>，就能讓 AI 根據整句歌詞語氣幫你精準拆解每個單字的意思！</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <input id="geminiApiKeyInput" type="password" placeholder="貼上 AIzaSy... 金鑰（選填）"
+            class="px-3 py-1.5 rounded-xl bg-white border border-blue-200 text-xs text-slate-800 w-48 sm:w-56 focus:outline-none focus:border-blue-500" />
+          <button type="button" onclick="saveGeminiApiKey()"
+            class="px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700">
+            儲存金鑰
+          </button>
+        </div>
       </div>
     </div>
   </section>
@@ -308,8 +341,9 @@
     <!-- 筆記本標題與圖例說明 -->
     <div class="mb-7 pb-3 border-b border-[#dcd4c4]/80 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
       <div>
-        <div class="flex flex-wrap items-baseline gap-3">
+        <div class="flex flex-wrap items-baseline gap-2.5">
           <h2 id="displaySongTitle" class="font-handwriting-en text-2xl sm:text-3xl text-slate-800 tracking-wide">未命名歌曲</h2>
+          <span id="displayArtistBadge" class="hidden text-xs sm:text-sm font-semibold px-2.5 py-0.5 rounded-full bg-purple-100/90 text-purple-900 border border-purple-300/70"></span>
           <span id="displayAlbumBadge" class="hidden text-xs sm:text-sm font-medium px-2.5 py-0.5 rounded-full bg-amber-100/90 text-amber-900 border border-amber-300/70"></span>
         </div>
 
@@ -352,7 +386,13 @@
       </div>
       <div class="space-y-3">
         <div id="editPrimaryLabelWrap">
-          <label id="editPrimaryLabel" class="block text-xs font-medium text-slate-500 mb-1">韓文原詞</label>
+          <div class="flex items-center justify-between mb-1">
+            <label id="editPrimaryLabel" class="block text-xs font-medium text-slate-500">韓文原詞</label>
+            <button type="button" onclick="speakModalKorean()"
+              class="px-2.5 py-1 rounded-lg text-xs font-bold bg-purple-100 text-purple-800 hover:bg-purple-200 transition active:scale-95">
+              🔊 聽發音
+            </button>
+          </div>
           <div id="editModalKr" class="font-kr text-lg font-bold text-slate-900 bg-white px-3 py-2 rounded-xl border border-[#e3ddd0]"></div>
         </div>
         <div>
@@ -590,7 +630,6 @@
         let medIdx = curr.medialIdx;
         let finIdx = curr.finalIdx;
 
-        // 處理前一個音節有尾音且當前音節初聲為 ㅇ(11) 時的連音現象
         if (i > 0 && syllables[i - 1] && initIdx === 11) {
           const prevFin = syllables[i - 1].finalIdx;
           if (LIAISON_FINAL_TO_INITIAL[prevFin] !== undefined) {
@@ -598,14 +637,12 @@
           }
         }
 
-        // 若當前音節尾音已經連音到下一個音節，則當前尾音不重複發音
         if (i + 1 < syllables.length && syllables[i + 1] && syllables[i + 1].initialIdx === 11) {
           if (LIAISON_FINAL_TO_INITIAL[finIdx] !== undefined) {
             finIdx = 0;
           }
         }
 
-        // 硬音化規則（如 걷던 -> geot-deon）
         if (i > 0 && syllables[i - 1]) {
           const prevFin = syllables[i - 1].finalIdx;
           if ([1, 7, 17, 19, 20].includes(prevFin)) {
@@ -1026,12 +1063,201 @@ ${rawText}`;
     let expandedAlbums = new Set();
     let currentSongId = null;
     let lyricsData = [];
+    let isInputSectionCollapsed = false;
+    let speechRate = 1.0;
+    let onlineSearchCandidates = [];
 
     const visibilityState = {
       zh: true,
       rom: true,
       trans: true
     };
+
+    // =========================================================================
+    // 4.1 編輯區展開/折疊、韓文語音發音教學 & 線上歌詞搜尋比對
+    // =========================================================================
+    function setInputSectionCollapsed(collapsed) {
+      isInputSectionCollapsed = collapsed;
+      const body = document.getElementById('inputSectionBody');
+      const btn = document.getElementById('btnToggleInputSection');
+      if (!body || !btn) return;
+      if (collapsed) {
+        body.classList.add('hidden');
+        btn.textContent = '➕ 展開編輯區';
+        btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-xs hover:bg-blue-700 transition active:scale-95';
+      } else {
+        body.classList.remove('hidden');
+        btn.textContent = '➖ 收合編輯區';
+        btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-stone-100 text-slate-700 border border-[#d6cec0] hover:bg-stone-200/80 transition active:scale-95';
+      }
+    }
+
+    function toggleInputSection() {
+      setInputSectionCollapsed(!isInputSectionCollapsed);
+    }
+
+    function toggleSpeechRate() {
+      speechRate = speechRate === 1.0 ? 0.7 : 1.0;
+      const btn = document.getElementById('btnToggleSpeechRate');
+      if (btn) {
+        btn.textContent = speechRate === 1.0 ? '🔊 語速：1.0x 原速' : '🐢 語速：0.7x 慢速';
+        btn.className = speechRate === 1.0
+          ? 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-purple-600 text-white shadow-xs hover:bg-purple-700 transition active:scale-95'
+          : 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-fuchsia-700 text-white shadow-xs hover:bg-fuchsia-800 transition active:scale-95';
+      }
+      showToast(speechRate === 1.0 ? '已切換為 1.0x 原速發音' : '已切換為 0.7x 慢速跟讀發音');
+    }
+
+    function speakKoreanText(text) {
+      const cleaned = (text || '').trim();
+      if (!cleaned) return;
+      if (!('speechSynthesis' in window)) {
+        showToast('此瀏覽器不支援語音朗讀功能');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(cleaned);
+      utterance.lang = 'ko-KR';
+      utterance.rate = speechRate;
+
+      const voices = window.speechSynthesis.getVoices();
+      const krVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes('ko'));
+      if (krVoice) {
+        utterance.voice = krVoice;
+      }
+
+      utterance.onerror = () => {
+        showToast('無法播放韓文語音，請確認裝置已安裝韓文語音套件');
+      };
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function speakModalKorean() {
+      const krText = document.getElementById('editModalKr')?.textContent || '';
+      speakKoreanText(krText);
+    }
+
+    function formatDurationSec(sec) {
+      if (!sec || isNaN(sec)) return '';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function closeLyricsSearchResults() {
+      document.getElementById('lyricsSearchResultsPanel').classList.add('hidden');
+    }
+
+    function applyOnlineCandidateLyrics(idx) {
+      const item = onlineSearchCandidates[idx];
+      if (!item) return;
+      document.getElementById('rawLyricsInput').value = item.plainLyrics || '';
+      if (item.artistName && !document.getElementById('artistNameInput').value.trim()) {
+        document.getElementById('artistNameInput').value = item.artistName;
+      }
+      if (item.trackName && !document.getElementById('songTitleInput').value.trim()) {
+        document.getElementById('songTitleInput').value = item.trackName;
+      }
+      if (item.albumName && !document.getElementById('albumNameInput').value.trim()) {
+        document.getElementById('albumNameInput').value = item.albumName;
+      }
+      syncHeaderDisplay();
+      closeLyricsSearchResults();
+      showToast('已填入歌詞！請確認無誤後按「✨ 一鍵智慧轉換並生成筆記」');
+    }
+
+    async function searchOnlineLyrics() {
+      const artist = document.getElementById('artistNameInput').value.trim();
+      const title = document.getElementById('songTitleInput').value.trim();
+      if (!artist && !title) {
+        showToast('請先輸入「歌手 / 團體」或「歌名」再搜尋喔！');
+        document.getElementById('songTitleInput').focus();
+        return;
+      }
+
+      const btn = document.getElementById('btnSearchOnlineLyrics');
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '⏳ 搜尋中...';
+
+      try {
+        const params = new URLSearchParams();
+        if (title) params.set('track_name', title);
+        if (artist) params.set('artist_name', artist);
+        if (!title && artist) params.set('q', artist);
+
+        const resp = await fetch(`https://lrclib.net/api/search?${params.toString()}`);
+        if (!resp.ok) throw new Error('歌詞庫連線失敗');
+        const results = await resp.json();
+
+        onlineSearchCandidates = (Array.isArray(results) ? results : [])
+          .filter(r => r && r.plainLyrics && r.plainLyrics.trim().length > 0)
+          .slice(0, 4);
+
+        const panel = document.getElementById('lyricsSearchResultsPanel');
+        const listEl = document.getElementById('lyricsSearchResultsList');
+        listEl.innerHTML = '';
+
+        if (onlineSearchCandidates.length === 0) {
+          listEl.innerHTML = `
+            <div class="text-xs text-slate-600 py-2 flex flex-wrap items-center justify-between gap-2">
+              <span>開源歌詞庫暫無此曲目，建議直接點擊右側「🌐 Google 搜歌詞」複製貼上！</span>
+            </div>
+          `;
+          panel.classList.remove('hidden');
+          return;
+        }
+
+        onlineSearchCandidates.forEach((cand, idx) => {
+          const previewLines = cand.plainLyrics
+            .split(/\r?\n/)
+            .map(l => l.trim())
+            .filter(Boolean)
+            .slice(0, 2)
+            .join(' / ');
+          const durationStr = formatDurationSec(cand.duration);
+
+          const card = document.createElement('div');
+          card.className = 'p-2.5 rounded-xl border border-[#e3ddd0] bg-[#fcfaf5] hover:border-amber-500 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+
+          const infoDiv = document.createElement('div');
+          infoDiv.className = 'space-y-0.5';
+          infoDiv.innerHTML = `
+            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+              <span class="font-bold text-slate-900">${cand.trackName || title}</span>
+              <span class="text-slate-600">- ${cand.artistName || artist}</span>
+              ${cand.albumName ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px]">💿 ${cand.albumName}</span>` : ''}
+              ${durationStr ? `<span class="px-1.5 py-0.5 rounded bg-stone-200 text-slate-700 text-[10px] font-rom">⏱ ${durationStr}</span>` : ''}
+            </div>
+            <p class="text-[11px] text-slate-500 font-kr line-clamp-1">預覽：${previewLines}</p>
+          `;
+
+          const pickBtn = document.createElement('button');
+          pickBtn.type = 'button';
+          pickBtn.className = 'shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 transition';
+          pickBtn.textContent = '填入此歌詞';
+          pickBtn.onclick = () => applyOnlineCandidateLyrics(idx);
+
+          card.appendChild(infoDiv);
+          card.appendChild(pickBtn);
+          listEl.appendChild(card);
+        });
+
+        panel.classList.remove('hidden');
+      } catch (err) {
+        showToast('線上搜尋暫時無法連線，請改用「🌐 Google 搜歌詞」');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
+    }
+
+    function openGoogleLyricsSearch() {
+      const artist = document.getElementById('artistNameInput').value.trim();
+      const title = document.getElementById('songTitleInput').value.trim();
+      const query = `${artist} ${title} 가사`.trim() || '한국 노래 가사';
+      window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`, '_blank', 'noopener');
+    }
 
     function loadSavedSongsFromStorage() {
       try {
@@ -1243,12 +1469,21 @@ ${rawText}`;
     }
 
     function syncHeaderDisplay() {
+      const artistVal = document.getElementById('artistNameInput').value.trim();
       const titleVal = document.getElementById('songTitleInput').value.trim();
       const albumVal = document.getElementById('albumNameInput').value.trim();
       const lyricistVal = document.getElementById('lyricistInput').value.trim();
       const composerVal = document.getElementById('composerInput').value.trim();
 
       document.getElementById('displaySongTitle').textContent = titleVal || '未命名歌曲';
+
+      const artistBadge = document.getElementById('displayArtistBadge');
+      if (artistVal) {
+        artistBadge.textContent = `🎤 ${artistVal}`;
+        artistBadge.classList.remove('hidden');
+      } else {
+        artistBadge.classList.add('hidden');
+      }
 
       const albumBadge = document.getElementById('displayAlbumBadge');
       if (albumVal) {
@@ -1329,6 +1564,7 @@ ${rawText}`;
     }
 
     async function saveCurrentSong(forceSaveAsNew = false) {
+      const artist = document.getElementById('artistNameInput').value.trim();
       const title = document.getElementById('songTitleInput').value.trim();
       const album = document.getElementById('albumNameInput').value.trim();
       const lyricist = document.getElementById('lyricistInput').value.trim();
@@ -1362,6 +1598,7 @@ ${rawText}`;
 
       const songRecord = {
         id: targetSongId || `song_${Date.now()}`,
+        artist,
         title,
         album,
         lyricist,
@@ -1388,6 +1625,7 @@ ${rawText}`;
       persistSavedSongs();
       syncHeaderDisplay();
       updateEditingUIState();
+      setInputSectionCollapsed(true);
     }
 
     function autoSaveActiveSongSilently() {
@@ -1397,6 +1635,7 @@ ${rawText}`;
 
       savedSongs[existingIdx] = {
         ...savedSongs[existingIdx],
+        artist: document.getElementById('artistNameInput').value.trim(),
         title: document.getElementById('songTitleInput').value.trim() || savedSongs[existingIdx].title,
         album: document.getElementById('albumNameInput').value.trim(),
         lyricist: document.getElementById('lyricistInput').value.trim(),
@@ -1413,6 +1652,7 @@ ${rawText}`;
       if (!target) return;
 
       currentSongId = target.id;
+      document.getElementById('artistNameInput').value = target.artist || '';
       document.getElementById('songTitleInput').value = target.title || '';
       document.getElementById('albumNameInput').value = target.album || '';
       document.getElementById('lyricistInput').value = target.lyricist || '';
@@ -1428,23 +1668,27 @@ ${rawText}`;
       updateEditingUIState();
       renderSavedSongsLibrary();
       renderNotebook();
+      setInputSectionCollapsed(true);
       showToast(`已載入《${target.title}》`);
     }
 
     function createNewBlankSong() {
       currentSongId = null;
+      document.getElementById('artistNameInput').value = '';
       document.getElementById('songTitleInput').value = '';
       document.getElementById('albumNameInput').value = '';
       document.getElementById('lyricistInput').value = '';
       document.getElementById('composerInput').value = '';
       document.getElementById('rawLyricsInput').value = '';
       lyricsData = [];
+      closeLyricsSearchResults();
 
       syncHeaderDisplay();
       updateEditingUIState();
       renderSavedSongsLibrary();
       renderNotebook();
-      document.getElementById('songTitleInput').focus();
+      setInputSectionCollapsed(false);
+      document.getElementById('artistNameInput').focus();
       showToast('已開啟空白歌曲，請輸入新歌資訊與歌詞！');
     }
 
@@ -1736,7 +1980,18 @@ ${rawText}`;
           const lineBlock = document.createElement('div');
           lineBlock.className = 'space-y-2.5';
 
-          // 三層對照單字列
+          // 整句發音按鈕 ＋ 三層對照單字列
+          const lineHeaderRow = document.createElement('div');
+          lineHeaderRow.className = 'flex items-start gap-2.5';
+
+          const speakLineBtn = document.createElement('button');
+          speakLineBtn.type = 'button';
+          speakLineBtn.title = '聆聽整句韓文發音';
+          speakLineBtn.className = 'no-print mt-1 shrink-0 w-7 h-7 rounded-full bg-purple-100 text-purple-800 hover:bg-purple-600 hover:text-white transition active:scale-90 flex items-center justify-center text-xs shadow-2xs';
+          speakLineBtn.textContent = '🔊';
+          speakLineBtn.onclick = () => speakKoreanText(item.rawKr || item.tokens.map(t => t.kr).join(' '));
+          lineHeaderRow.appendChild(speakLineBtn);
+
           const tokensRow = document.createElement('div');
           tokensRow.className = 'flex flex-wrap items-end gap-x-4 gap-y-3';
 
@@ -1782,7 +2037,8 @@ ${rawText}`;
             tokensRow.appendChild(tokBox);
           });
 
-          lineBlock.appendChild(tokensRow);
+          lineHeaderRow.appendChild(tokensRow);
+          lineBlock.appendChild(lineHeaderRow);
 
           // 整句中文翻譯（綠色左側邊線）
           if (visibilityState.trans) {
